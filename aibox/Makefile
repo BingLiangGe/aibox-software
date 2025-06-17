@@ -18,6 +18,9 @@ FFMPEG_LIB_PATH           := $(THIRD_PARTY_PATH)/ffmpeg/$(ARCH)/lib
 LIVEMEDIA_INC_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/include
 LIVEMEDIA_LIB_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/lib
 
+OPENSSL_INC_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/include
+OPENSSL_LIB_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/lib
+
 OUT_PATH                  := $(AIBOX_OUT_PATH)
 OBJ_OUT_PATH              := $(AIBOX_PRJ_OUT_PATH)/objs
 SRC_RELATIVE_PATH         := $(subst $(AIBOX_HOME_PATH)/,,$(SRC_PATH))
@@ -56,6 +59,7 @@ CINCLUDE                  := -I$(SRC_PATH) \
                              -I$(AIBOX_HOME_PATH)/toolkit \
                              -I$(FFMPEG_INC_PATH) \
                              -I$(AIBOX_HOME_PATH)/third_party/cmdline/include \
+                             -I$(AIBOX_HOME_PATH)/third_party/openssl/$(ARCH)/include \
                              -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/BasicUsageEnvironment \
                              -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/groupsock \
                              -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/liveMedia \
@@ -97,8 +101,9 @@ CFLAGS                    += -Wall -O2 -ggdb3
 
 # dependency
 CLIB                      := -lstdc++ -pthread -lm
-CLIB                      += -Wl,-rpath-link=$(AXCL_LIB_PATH):$(MSP_LIB_PATH):$(FFMPEG_LIB_PATH):$(LIVEMEDIA_LIB_PATH)
+CLIB                      += -Wl,-rpath-link=$(AXCL_LIB_PATH):$(MSP_LIB_PATH):$(FFMPEG_LIB_PATH):$(LIVEMEDIA_LIB_PATH):$(OPENSSL_LIB_PATH)
 CLIB                      += -L$(FFMPEG_LIB_PATH) -lavcodec -lavutil -lavformat
+CLIB                      += -L$(OPENSSL_LIB_PATH) -lssl -lcrypto
 CLIB                      += -L$(LIVEMEDIA_LIB_PATH) -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
 CLIB                      += -L$(MSP_LIB_PATH) -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_vo
 CLIB                      += -L$(AXCL_LIB_PATH) -laxcl_rt -laxcl_pkg -laxcl_sys -laxcl_vdec -laxcl_venc -laxcl_ivps -laxcl_npu -laxcl_skel
