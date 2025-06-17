@@ -21,6 +21,9 @@ LIVEMEDIA_LIB_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/lib
 OPENSSL_INC_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/include
 OPENSSL_LIB_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/lib
 
+DRM_INC_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/include
+DRM_LIB_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/lib
+
 OUT_PATH                  := $(AIBOX_OUT_PATH)
 OBJ_OUT_PATH              := $(AIBOX_PRJ_OUT_PATH)/objs
 SRC_RELATIVE_PATH         := $(subst $(AIBOX_HOME_PATH)/,,$(SRC_PATH))

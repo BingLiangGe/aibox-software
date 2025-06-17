@@ -17,7 +17,7 @@
 #include "AXRTSPClient.h"
 #include "AXThread.hpp"
 #include "IStreamHandler.hpp"
-#include "rtspdamon.hpp"
+#include "RtspDamon.hpp"
 
 typedef struct {
     AX_PAYLOAD_TYPE_E enPayload;
