@@ -103,4 +103,4 @@ INSTALL_DIR               := $(MOD_TARGET_PATH)/bin/aibox
 # link
 LINK = $(CC)
 
-include $(AXCL_BUILD_PATH)/rules.mak
+include $(AIBOX_BUILD_PATH)/rules.mak
