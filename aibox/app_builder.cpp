@@ -1,16 +1,5 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
-#include <stdlib.h>
-
 #include "app_builder.hpp"
+
 #include "AXPoolManager.hpp"
 #include "AppLogApi.h"
 #include "dispatch_observer.hpp"
@@ -22,7 +11,9 @@
 
 #include "axcl.h"
 
-#define AXCL_DEMO "axcl_demo"
+#include <stdlib.h>
+
+#define TAG "aibox"
 #define VDEC_CHN0 0
 #define VDEC_CHN1 1
 #define VDEC_CHN2 2
@@ -46,16 +37,16 @@ AX_BOOL CAxclDemoBuilder::Init(const std::string &strJson) {
     /* [2]: Init axcl */
     {
         /* Init axcl device */
-        LOG_MM_I(AXCL_DEMO, "axcl.json: %s", strJson.c_str());
+        LOG_MM_I(TAG, "axcl.json: %s", strJson.c_str());
         if (axclError ret = axclInit(strJson.c_str()); AXCL_SUCC != ret) {
-            LOG_MM_E(AXCL_DEMO, "axcl init fail, ret = 0x%x", ret);
+            LOG_MM_E(TAG, "axcl init fail, ret = 0x%x", ret);
             return AX_FALSE;
         }
 
         /* Active axcl device */
         m_nDeviceID = pConfig->GetDevConfig().nDevID;
         if (axclError ret = axclrtSetDevice(m_nDeviceID); AXCL_SUCC != ret) {
-            LOG_MM_E(AXCL_DEMO, "axcl active device, ret = 0x%x", ret);
+            LOG_MM_E(TAG, "axcl active device, ret = 0x%x", ret);
             axclFinalize();
             return AX_FALSE;
         }
@@ -200,7 +191,7 @@ AX_BOOL CAxclDemoBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
             return AX_FALSE;
         }
 
-        LOG_M_C(AXCL_DEMO, "stream %d: %s", i, stAttr.strPath.c_str());
+        LOG_M_C(TAG, "stream %d: %s", i, stAttr.strPath.c_str());
     }
 
     return AX_TRUE;
@@ -270,7 +261,7 @@ AX_BOOL CAxclDemoBuilder::InitHostDispatcher(const string &strFontPath) {
 
         m_arrDispatchObserver[i] = CObserverMaker::CreateObserver<CDispatchObserver>(m_arrDispatcher[i].get(), DISPVO_CHN);
         if (!m_arrDispatchObserver[i]) {
-            LOG_MM_E(AXCL_DEMO, "Create dispatch %d observer instance failed.", i);
+            LOG_MM_E(TAG, "Create dispatch %d observer instance failed.", i);
             return AX_FALSE;
         }
     }
@@ -279,10 +270,10 @@ AX_BOOL CAxclDemoBuilder::InitHostDispatcher(const string &strFontPath) {
 }
 
 AX_BOOL CAxclDemoBuilder::InitHostTransHelper(AX_VOID) {
-    LOG_MM_C(AXCL_DEMO, "+++");
+    LOG_MM_C(TAG, "+++");
     m_transHelper = make_unique<CTransferHelper>();
     if (!m_transHelper) {
-        LOG_MM_E(AXCL_DEMO, "Create transfer helper instance failed.");
+        LOG_MM_E(TAG, "Create transfer helper instance failed.");
         return AX_FALSE;
     }
 
@@ -294,16 +285,16 @@ AX_BOOL CAxclDemoBuilder::InitHostTransHelper(AX_VOID) {
     //     m_arrStreamer[i]->RegObserver(m_transHelper.get());
     // }
 
-    LOG_MM_C(AXCL_DEMO, "---");
+    LOG_MM_C(TAG, "---");
     return AX_TRUE;
 }
 
 AX_BOOL CAxclDemoBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
-    LOG_MM_C(AXCL_DEMO, "+++");
+    LOG_MM_C(TAG, "+++");
 
     m_vdecHost = make_unique<CAxVideoDecoder>();
     if (!m_vdecHost) {
-        LOG_MM_E(AXCL_DEMO, "Create host video decoder instance failed.");
+        LOG_MM_E(TAG, "Create host video decoder instance failed.");
         return AX_FALSE;
     }
 
@@ -411,7 +402,7 @@ AX_BOOL CAxclDemoBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
 
             if (0 == streamConfig.nUserPool) {
                 CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
-                LOG_M_N(AXCL_DEMO, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
+                LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
             } else {
                 AX_POOL_CONFIG_T stPoolConfig;
                 memset(&stPoolConfig, 0, sizeof(stPoolConfig));
@@ -430,7 +421,7 @@ AX_BOOL CAxclDemoBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
                     return AX_FALSE;
                 }
 
-                LOG_M_C(AXCL_DEMO, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
+                LOG_M_C(TAG, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
                         stPoolConfig.BlkCnt, vdGrp, j);
             }
         }
@@ -478,7 +469,7 @@ AX_BOOL CAxclDemoBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
 
             CIVPS* pIvpsIns = CIVPS::CreateInstance(m_nDeviceID, stAttr);
             if (!pIvpsIns) {
-                LOG_M_E(AXCL_DEMO, "[Grp%02d] IVPS initialize failed.", stAttr.nGrpId);
+                LOG_M_E(TAG, "[Grp%02d] IVPS initialize failed.", stAttr.nGrpId);
                 break;
             }
 
@@ -496,7 +487,7 @@ AX_BOOL CAxclDemoBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
                         AX_MOD_INFO_T tNext {AX_ID_IVPS, nGrp, 0};
                         AX_S32 ret = AXCL_SYS_Link(&tPrev, &tNext);
                         if (0 != ret) {
-                            LOG_MM_E(AXCL_DEMO, "Link vdec(%d, %d)->ivps(%d, %d) failed.", nGrp, 0, nGrp, 0);
+                            LOG_MM_E(TAG, "Link vdec(%d, %d)->ivps(%d, %d) failed.", nGrp, 0, nGrp, 0);
                         }
                     }
                 }
@@ -512,11 +503,11 @@ AX_BOOL CAxclDemoBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
 }
 
 AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
-    LOG_MM_C(AXCL_DEMO, "+++");
+    LOG_MM_C(TAG, "+++");
 
     m_vdecDevice = make_unique<CAxclVideoDecoder>();
     if (!m_vdecDevice) {
-        LOG_MM_E(AXCL_DEMO, "Create device video decoder instance failed.");
+        LOG_MM_E(TAG, "Create device video decoder instance failed.");
         return AX_FALSE;
     }
 
@@ -570,10 +561,10 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
                                                                                      &tChnAttr.stCompressInfo, tChnAttr.enImgFormat);
                             tChnAttr.u32FrameBufCnt = tChnAttr.u32OutputFifoDepth;
                         }
-                        // LOG_MM_E(AXCL_DEMO, "chn to ivps w:%d", tChnAttr.u32PicWidth);
+                        // LOG_MM_E(TAG, "chn to ivps w:%d", tChnAttr.u32PicWidth);
                     } else {
                         tGrpAttr.bChnEnable[j] = AX_FALSE;
-                        // LOG_MM_E(AXCL_DEMO, "chn 0 disabled");
+                        // LOG_MM_E(TAG, "chn 0 disabled");
                     }
                     break;
                 case DETECT_CHN_DEV:
@@ -587,10 +578,10 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
                         tChnAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
                         tChnAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
                         tChnAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
-                        // LOG_MM_E(AXCL_DEMO, "chn detect w:%d", tChnAttr.u32PicWidth);
+                        // LOG_MM_E(TAG, "chn detect w:%d", tChnAttr.u32PicWidth);
                     } else {
                         tGrpAttr.bChnEnable[j] = AX_FALSE;
-                        // LOG_MM_E(AXCL_DEMO, "chn 1 disabled");
+                        // LOG_MM_E(TAG, "chn 1 disabled");
                     }
                     break;
                 default:
@@ -648,7 +639,7 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
 
             //     if (0 == tVdecConfig.nUserPool) {
             //         CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
-            //         LOG_M_N(AXCL_DEMO, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
+            //         LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
             //     } else {
             //         AX_POOL_CONFIG_T stPoolConfig;
             //         memset(&stPoolConfig, 0, sizeof(stPoolConfig));
@@ -669,7 +660,7 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
 
             //         ((CVdecCtrlObserver *)(m_vdecCtrlObserver.get()))->SetPool(vdGrp, (AX_VDEC_CHN) j, pool);
 
-            //         LOG_M_C(AXCL_DEMO, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
+            //         LOG_M_C(TAG, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
             //                 stPoolConfig.BlkCnt, vdGrp, j);
             //     }
             // }
@@ -682,19 +673,19 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
         // }
     }
 
-    LOG_MM_C(AXCL_DEMO, "---");
+    LOG_MM_C(TAG, "---");
 
     return AX_TRUE;
 }
 
 AX_BOOL CAxclDemoBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfig) {
-    LOG_MM_C(AXCL_DEMO, "+++");
+    LOG_MM_C(TAG, "+++");
 
     m_bEnableDetect = tDetectConfig.bEnable;
     if (m_bEnableDetect) {
         m_detector = make_unique<CDetector>();
         if (!m_detector) {
-            LOG_M_E(AXCL_DEMO, "%s: create detector instance fail", __func__);
+            LOG_M_E(TAG, "%s: create detector instance fail", __func__);
             return AX_FALSE;
         }
 
@@ -718,17 +709,17 @@ AX_BOOL CAxclDemoBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfi
 
         m_detectorObserver = CObserverMaker::CreateObserver<CDetectObserver>(m_detector.get(), DETECT_CHN_DEV);
         if (!m_detectorObserver) {
-            LOG_M_E(AXCL_DEMO, "%s: create detect observer fail", __func__);
+            LOG_M_E(TAG, "%s: create detect observer fail", __func__);
             return AX_FALSE;
         }
     }
 
-    LOG_MM_C(AXCL_DEMO, "---");
+    LOG_MM_C(TAG, "---");
     return AX_TRUE;
 }
 
 AX_BOOL CAxclDemoBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
-    LOG_MM_C(AXCL_DEMO, "+++");
+    LOG_MM_C(TAG, "+++");
 
     m_bEnableCapture = tCaptureConfig.bEnable;
     if (m_bEnableCapture) {
@@ -738,7 +729,7 @@ AX_BOOL CAxclDemoBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConf
 
         m_capture = make_unique<CCapture>();
         if (!m_capture) {
-            LOG_M_E(AXCL_DEMO, "%s: create capture instance fail", __func__);
+            LOG_M_E(TAG, "%s: create capture instance fail", __func__);
             return AX_FALSE;
         }
 
@@ -748,12 +739,12 @@ AX_BOOL CAxclDemoBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConf
 
         m_captureObserver = CObserverMaker::CreateObserver<CCaptureObserver>(m_capture.get());
         if (!m_captureObserver) {
-            LOG_M_E(AXCL_DEMO, "%s: create capture observer fail", __func__);
+            LOG_M_E(TAG, "%s: create capture observer fail", __func__);
             return AX_FALSE;
         }
     }
 
-    LOG_MM_C(AXCL_DEMO, "---");
+    LOG_MM_C(TAG, "---");
     return AX_TRUE;
 }
 
@@ -796,10 +787,10 @@ AX_BOOL CAxclDemoBuilder::DeInit(AX_VOID) {
         AX_MOD_INFO_T tNext {AX_ID_IVPS, (AX_S32)i, 0};
         AX_S32 ret = AXCL_SYS_UnLink(&tPrev, &tNext);
         if (0 != ret) {
-            LOG_MM_E(AXCL_DEMO, "UnLink vdec(%d, %d)->ivps(%d, %d) failed.", i, 0, i, 0);
+            LOG_MM_E(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) failed.", i, 0, i, 0);
         }
         else {
-            LOG_MM_C(AXCL_DEMO, "UnLink vdec(%d, %d)->ivps(%d, %d) succ.", i, 0, i, 0);
+            LOG_MM_C(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) succ.", i, 0, i, 0);
         }
     }
     for (auto &m : m_vecIvps) {
@@ -820,7 +811,7 @@ AX_BOOL CAxclDemoBuilder::DeInit(AX_VOID) {
 }
 
 AX_BOOL CAxclDemoBuilder::Start(const std::string &strJson) {
-    LOG_MM_W(AXCL_DEMO, "+++");
+    LOG_MM_W(TAG, "+++");
 
     if (!Init(strJson)) {
         DeInit();
@@ -849,7 +840,7 @@ AX_BOOL CAxclDemoBuilder::Start(const std::string &strJson) {
 
     Stop();
 
-    LOG_MM_W(AXCL_DEMO, "---");
+    LOG_MM_W(TAG, "---");
 
     return AX_FALSE;
 }
@@ -889,7 +880,7 @@ AX_BOOL CAxclDemoBuilder::StartHost(AX_VOID) {
             return AX_FALSE;
         }
     } else {
-        LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> DISP module is disabled <<<<<<<<<<<<<<<<<<<<<");
+        LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> DISP module is disabled <<<<<<<<<<<<<<<<<<<<<");
     }
 
     // for (auto &m : m_arrDispatcher) {
@@ -903,7 +894,7 @@ AX_BOOL CAxclDemoBuilder::StartHost(AX_VOID) {
     //         return AX_FALSE;
     //     }
     // } else {
-    //     LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<");
+    //     LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<");
     //     return AX_FALSE;
     // }
 
@@ -912,7 +903,7 @@ AX_BOOL CAxclDemoBuilder::StartHost(AX_VOID) {
     //         return AX_FALSE;
     //     }
     // } else {
-    //     LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> TRANSFER module is disabled <<<<<<<<<<<<<<<<<<<<<");
+    //     LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> TRANSFER module is disabled <<<<<<<<<<<<<<<<<<<<<");
     //     return AX_FALSE;
     // }
 
@@ -930,33 +921,33 @@ AX_VOID CAxclDemoBuilder::StopHost(AX_VOID) {
 
     // if (m_transHelper) {
     //     if (!m_transHelper->Stop()) {
-    //         LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> TRANSFER module stop failed <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> TRANSFER module stop failed <<<<<<<<<<<<<<<<<<<<<");
     //     } else {
-    //         LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> TRANSFER module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> TRANSFER module stop successfully <<<<<<<<<<<<<<<<<<<<<");
     //     }
     // }
 
     if (m_disp) {
         if (!m_disp->Stop()) {
-            LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> DISPLAY module stop failed <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> DISPLAY module stop failed <<<<<<<<<<<<<<<<<<<<<");
         } else {
-            LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> DISPLAY module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> DISPLAY module stop successfully <<<<<<<<<<<<<<<<<<<<<");
         }
     }
 
     // for (auto &&m : m_arrDispatcher) {
     //     if (!m->Stop()) {
-    //         LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> DISPATCH module stop failed <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> DISPATCH module stop failed <<<<<<<<<<<<<<<<<<<<<");
     //     } else {
-    //         LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> [%d] DISPATCH module stop successfully <<<<<<<<<<<<<<<<<<<<<", m->GetGrp());
+    //         LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> [%d] DISPATCH module stop successfully <<<<<<<<<<<<<<<<<<<<<", m->GetGrp());
     //     }
     // }
 
     // if (m_vdecHost) {
     //     if (!m_vdecHost->Stop()) {
-    //         LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module stop failed <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> VDEC module stop failed <<<<<<<<<<<<<<<<<<<<<");
     //     } else {
-    //         LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> VDEC module stop successfully <<<<<<<<<<<<<<<<<<<<<");
     //     }
     // }
 }
@@ -967,7 +958,7 @@ AX_BOOL CAxclDemoBuilder::StartDevice(AX_VOID) {
     //         return AX_FALSE;
     //     }
     // } else {
-    //     LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> DETECTOR module is disabled <<<<<<<<<<<<<<<<<<<<<");
+    //     LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> DETECTOR module is disabled <<<<<<<<<<<<<<<<<<<<<");
     // }
 
     if (m_capture) {
@@ -975,12 +966,12 @@ AX_BOOL CAxclDemoBuilder::StartDevice(AX_VOID) {
             return AX_FALSE;
         }
     } else {
-        LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> CAPTURE module is disabled <<<<<<<<<<<<<<<<<<<<<");
+        LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> CAPTURE module is disabled <<<<<<<<<<<<<<<<<<<<<");
     }
 
     for (auto &m : m_vecIvps) {
         if (!m->Start()) {
-            LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> IVPS module is disabled <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> IVPS module is disabled <<<<<<<<<<<<<<<<<<<<<");
             return AX_FALSE;
         }
     }
@@ -990,7 +981,7 @@ AX_BOOL CAxclDemoBuilder::StartDevice(AX_VOID) {
             return AX_FALSE;
         }
     } else {
-        LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<");
+        LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<");
         return AX_FALSE;
     }
 
@@ -1001,34 +992,34 @@ AX_VOID CAxclDemoBuilder::StopDevice(AX_VOID) {
     // if (m_detector) {
     //     m_detector->Clear();
     //     if (!m_detector->Stop()) {
-    //         LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> DETECTOR module stop failed <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> DETECTOR module stop failed <<<<<<<<<<<<<<<<<<<<<");
     //     } else {
-    //         LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> DETECTOR module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+    //         LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> DETECTOR module stop successfully <<<<<<<<<<<<<<<<<<<<<");
     //     }
     // }
 
     if (m_capture) {
         if (!m_capture->Stop()) {
-            LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> CAPTURE module stop failed <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> CAPTURE module stop failed <<<<<<<<<<<<<<<<<<<<<");
         } else {
-            LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> CAPTURE module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> CAPTURE module stop successfully <<<<<<<<<<<<<<<<<<<<<");
         }
     }
 
     if (m_vdecDevice) {
         if (!m_vdecDevice->Stop()) {
-            LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module stop failed <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> VDEC module stop failed <<<<<<<<<<<<<<<<<<<<<");
         } else {
-            LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> VDEC module stop successfully <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> VDEC module stop successfully <<<<<<<<<<<<<<<<<<<<<");
         }
     }
 
     for (auto &m : m_vecIvps) {
         if (!m->Stop()) {
-            LOG_MM_E(AXCL_DEMO, ">>>>>>>>>>>>>>>> IVPS module stop failed <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_E(TAG, ">>>>>>>>>>>>>>>> IVPS module stop failed <<<<<<<<<<<<<<<<<<<<<");
             continue;
         } else {
-            LOG_MM_C(AXCL_DEMO, ">>>>>>>>>>>>>>>> IVPS module stop succ <<<<<<<<<<<<<<<<<<<<<");
+            LOG_MM_C(TAG, ">>>>>>>>>>>>>>>> IVPS module stop succ <<<<<<<<<<<<<<<<<<<<<");
         }
     }
 }

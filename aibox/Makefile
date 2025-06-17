@@ -61,6 +61,7 @@ CINCLUDE                  := -I$(SRC_PATH) \
                              -I$(AIBOX_HOME_PATH)/aibox/component/ivps \
                              -I$(AIBOX_HOME_PATH)/aibox/component/log \
                              -I$(AIBOX_HOME_PATH)/aibox/component/pool \
+                             -I$(AIBOX_HOME_PATH)/aibox/component/rtsp \
                              -I$(AIBOX_HOME_PATH)/aibox/component/transfer \
                              -I$(AIBOX_HOME_PATH)/aibox/component/utils \
                              -I$(AIBOX_HOME_PATH)/aibox/component/vdec \
@@ -80,7 +81,7 @@ TARGET                    := $(TARGET_OUT_PATH)/$(MOD_NAME)
 # build flags
 CPPFLAGS                  := --std=c++17
 CFLAGS                    += -DAIBOX_BUILD_VERSION=\"$(SDK_VERSION)\"
-CFLAGS                    += -D__RTSP_UNSUPPORT__
+# CFLAGS                    += -D__RTSP_UNSUPPORT__
 
 # Independant debug
 # CFLAGS                    += -D__HOST_DEBUG__

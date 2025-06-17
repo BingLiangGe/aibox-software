@@ -61,7 +61,7 @@ protected:
     AX_BOOL m_bEnableDetect{AX_FALSE};
     AX_BOOL m_bEnableCapture{AX_FALSE};
 
-    CAxclDemoAppSys m_sys;
+    CAppSystem m_sys;
     std::vector<IStreamerHandlerPtr> m_arrStreamer;
 
     /* host */
