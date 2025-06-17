@@ -22,7 +22,7 @@
 #include "GlobalDef.h"
 #include "make_unique.hpp"
 
-#include "axcl_demo_builder.hpp"
+#include "app_builder.hpp"
 
 static bool gIsRunning = false;
 static int  gExitCount = 0;
@@ -66,9 +66,9 @@ int main(int argc, char *argv[]) {
     mallopt(M_TRIM_THRESHOLD, 1024*128);
 
     try {
-        std::unique_ptr<CAxclDemoBuilder> pApp = std::make_unique<CAxclDemoBuilder>();
+        std::unique_ptr<CAppBuilder> pApp = std::make_unique<CAppBuilder>();
         if (!pApp) {
-            perror("create axcl demo builder failed.");
+            perror("create app builder failed.");
             return 1;
         }
 

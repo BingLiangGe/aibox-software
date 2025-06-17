@@ -10,7 +10,7 @@
 
 #include <stdlib.h>
 
-#include "axcl_demo_builder.hpp"
+#include "app_builder.hpp"
 #include "AXPoolManager.hpp"
 #include "AppLogApi.h"
 #include "dispatch_observer.hpp"

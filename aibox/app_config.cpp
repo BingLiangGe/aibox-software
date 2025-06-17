@@ -1,25 +1,13 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#include "app_config.hpp"
 
-#include <unistd.h>
-
-#include "axcl_demo_config.hpp"
 #include "GlobalDef.h"
 #include "ax_global_type.h"
 #include "ax_venc_rc.h"
 
-using namespace std;
-using namespace axcl_demo;
+#include <unistd.h>
 
-string CAxclDemoConfig::GetExecPath(AX_VOID) {
-    string strPath;
+std::string CAxclDemoConfig::GetExecPath(AX_VOID) {
+    std::string strPath;
     AX_CHAR szPath[260] = {0};
     ssize_t sz = readlink("/proc/self/exe", szPath, sizeof(szPath));
     if (sz <= 0) {
@@ -33,7 +21,7 @@ string CAxclDemoConfig::GetExecPath(AX_VOID) {
 }
 
 AX_BOOL CAxclDemoConfig::Init(AX_VOID) {
-    string strIniPath = GetExecPath() + "axcl_host.conf";
+    std::string strIniPath = GetExecPath() + "axcl_host.conf";
     if (!m_IniHost.Load(strIniPath)) {
         return AX_FALSE;
     }

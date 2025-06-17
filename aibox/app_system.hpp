@@ -1,33 +1,24 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#ifndef _AX650N_AIBOX_APP_SYSTEM_H_
+#define _AX650N_AIBOX_APP_SYSTEM_H_
 
-#pragma once
+#include "ax_global_type.h"
 
 #include <functional>
 #include <string>
 #include <vector>
 
-#include "ax_global_type.h"
-
 typedef struct {
     AX_U32 nMaxGrp;
 } AXCL_DEMO_APP_SYS_ATTR_T;
 
-class CAxclDemoAppSys {
+class CAppSystem {
 public:
-    CAxclDemoAppSys(AX_VOID) = default;
-    virtual ~CAxclDemoAppSys(AX_VOID) = default;
+    CAppSystem(AX_VOID) = default;
+    virtual ~CAppSystem(AX_VOID) = default;
 
     AX_BOOL Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
                  const AXCL_DEMO_APP_SYS_ATTR_T& stAttrDevice,
-                 const std::string& strAppName = "AxclDemo");
+                 const std::string& strAppName = "aibox");
     AX_BOOL DeInit(AX_VOID);
 
 protected:
@@ -61,3 +52,5 @@ private:
     AXCL_DEMO_APP_SYS_ATTR_T m_tAttrHost, m_tAttrDevice;
     std::vector<SYS_MOD_T> m_arrMods;
 };
+
+#endif // _AX650N_AIBOX_APP_SYSTEM_H_

@@ -1,21 +1,8 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#ifndef _AX650N_AIBOX_APP_BUILDER_H_
+#define _AX650N_AIBOX_APP_BUILDER_H_
 
-#pragma once
-
-#include <memory>
-#include <string>
-#include <vector>
-
-#include "axcl_demo_app_sys.hpp"
-#include "axcl_demo_config.hpp"
+#include "app_system.hpp"
+#include "app_config.hpp"
 
 #include "IObserver.h"
 #include "dispatcher.hpp"
@@ -29,11 +16,13 @@
 #include "detect_observer.hpp"
 #include "CaptureObserver.hpp"
 
-using namespace axcl_demo;
+#include <memory>
+#include <string>
+#include <vector>
 
-class CAxclDemoBuilder final {
+class CAppBuilder final {
 public:
-    CAxclDemoBuilder(AX_VOID) noexcept = default;
+    CAppBuilder(AX_VOID) noexcept = default;
 
     AX_BOOL Start(const std::string &strJson);
     AX_BOOL Stop(AX_VOID);
@@ -91,3 +80,5 @@ protected:
     IObserverUniquePtr m_captureObserver;
     std::vector<CIVPS*> m_vecIvps;
 };
+
+#endif // _AX650N_AIBOX_APP_BUILDER_H_
