@@ -24,7 +24,7 @@
 using namespace std;
 
 AX_BOOL CAppBuilder::Init(const std::string &strJson) {
-    CAxclDemoConfig *pConfig = CAxclDemoConfig::GetInstance();
+    CAppConfig *pConfig = CAppConfig::GetInstance();
     if (!pConfig->Init()) {
         printf("Load axcl demo config files failed.\n");
         return AX_FALSE;
@@ -82,7 +82,7 @@ AX_BOOL CAppBuilder::Init(const std::string &strJson) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHost(CAxclDemoConfig *pConfig) {
+AX_BOOL CAppBuilder::InitHost(CAppConfig *pConfig) {
     /* Init display and observer */
     DISPVO_CONFIG_T dispVoConfig = pConfig->GetDispVoConfig();
     dispVoConfig.nChnDepth = 4;
@@ -111,7 +111,7 @@ AX_BOOL CAppBuilder::InitHost(CAxclDemoConfig *pConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitDevice(CAxclDemoConfig *pConfig) {
+AX_BOOL CAppBuilder::InitDevice(CAppConfig *pConfig) {
     AX_BOOL bRet = AX_FALSE;
     do {
         // /* Init detector */

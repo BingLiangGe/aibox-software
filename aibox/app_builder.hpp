@@ -33,8 +33,8 @@ protected:
     AX_BOOL Init(const std::string &strJson);
     AX_BOOL DeInit(AX_VOID);
 
-    AX_BOOL InitHost(CAxclDemoConfig *pConfig);
-    AX_BOOL InitDevice(CAxclDemoConfig *pConfig);
+    AX_BOOL InitHost(CAppConfig *pConfig);
+    AX_BOOL InitDevice(CAppConfig *pConfig);
 
     AX_BOOL InitStreamer(const STREAM_CONFIG_T& streamConfig);
 

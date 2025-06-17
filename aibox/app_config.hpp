@@ -95,8 +95,8 @@ typedef struct {
  * @brief
  *
  */
-class CAxclDemoConfig : public CAXSingleton<CAxclDemoConfig> {
-    friend class CAXSingleton<CAxclDemoConfig>;
+class CAppConfig : public CAXSingleton<CAppConfig> {
+    friend class CAXSingleton<CAppConfig>;
 
 public:
     AX_BOOL Init(AX_VOID);
@@ -112,8 +112,8 @@ public:
     CAPTURE_CONFIG_T GetCaptureConfig(AX_VOID);
 
 private:
-    CAxclDemoConfig(AX_VOID) = default;
-    virtual ~CAxclDemoConfig(AX_VOID) = default;
+    CAppConfig(AX_VOID) = default;
+    virtual ~CAppConfig(AX_VOID) = default;
 
     string GetExecPath(AX_VOID);
 

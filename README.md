@@ -8,7 +8,7 @@ Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN�
 #### 软件架构
 软件架构说明
 
-export PATH="/home/qihooz/workspase/arm-gnu-toolchain-12.2.rel1-x86_64-aarch64-none-linux-gnu/bin:$PATH"
+export PATH="/home/qihooz/workspase/arm-toolchain/bin:$PATH"
 
 #### 安装教程
 

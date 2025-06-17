@@ -6,8 +6,8 @@ include $(HOME_PATH)/build/config.mak
 
 THIRD_PARTY_PATH          := $(HOME_PATH)/third_party
 
-MSP_INC_PATH              := $(THIRD_PARTY_PATH)/ax/$(ARCH)/include
-MSP_LIB_PATH              := $(THIRD_PARTY_PATH)/ax/$(ARCH)/lib
+AX_INC_PATH               := $(THIRD_PARTY_PATH)/ax/$(ARCH)/include
+AX_LIB_PATH               := $(THIRD_PARTY_PATH)/ax/$(ARCH)/lib
 
 AXCL_INC_PATH             := $(THIRD_PARTY_PATH)/axcl/$(ARCH)/include
 AXCL_LIB_PATH             := $(THIRD_PARTY_PATH)/axcl/$(ARCH)/lib
@@ -44,6 +44,7 @@ SRCCPPS                   := $(wildcard $(SRC_PATH)/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/ivps/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/log/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/pool/AXPoolManager.cpp) \
+                             $(wildcard $(SRC_PATH)/component/rtsp/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/transfer/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/utils/ElapsedTimer.cpp) \
                              $(wildcard $(SRC_PATH)/component/vdec/*.cpp) \
@@ -51,12 +52,12 @@ SRCCPPS                   := $(wildcard $(SRC_PATH)/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/vo/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/yuv/*.cpp)
 
-# SRCCPPS                   += $(AIBOX_HOME_PATH)/toolkit/elapser.cpp
+SRCCPPS                   += $(AIBOX_HOME_PATH)/toolkit/elapser.cpp
 
-# SRCS                      += $(AIBOX_HOME_PATH)/toolkit/axcl_fifo.c
+SRCS                      += $(AIBOX_HOME_PATH)/toolkit/axcl_fifo.c
 
 CINCLUDE                  := -I$(SRC_PATH) \
-                             -I$(MSP_INC_PATH) \
+                             -I$(AX_INC_PATH) \
                              -I$(AXCL_INC_PATH) \
                              -I$(AIBOX_HOME_PATH)/sample \
                              -I$(AIBOX_HOME_PATH)/toolkit \
@@ -95,7 +96,7 @@ TARGET                    := $(TARGET_OUT_PATH)/$(MOD_NAME)
 # build flags
 CPPFLAGS                  := --std=c++17
 CFLAGS                    += -DAIBOX_BUILD_VERSION=\"$(SDK_VERSION)\"
-# CFLAGS                    += -D__RTSP_UNSUPPORT__
+CFLAGS                    += -D__RTSP_UNSUPPORT__
 
 # Independant debug
 # CFLAGS                    += -D__HOST_DEBUG__
@@ -104,13 +105,13 @@ CFLAGS                    += -Wall -O2 -ggdb3
 
 # dependency
 CLIB                      := -lstdc++ -pthread -lm
-CLIB                      += -Wl,-rpath-link=$(AXCL_LIB_PATH):$(MSP_LIB_PATH):$(FFMPEG_LIB_PATH):$(LIVEMEDIA_LIB_PATH):$(OPENSSL_LIB_PATH)
+CLIB                      += -Wl,-rpath-link=$(AXCL_LIB_PATH):$(AX_LIB_PATH):$(FFMPEG_LIB_PATH):$(LIVEMEDIA_LIB_PATH):$(OPENSSL_LIB_PATH)
 CLIB                      += -L$(FFMPEG_LIB_PATH) -lavcodec -lavutil -lavformat
 CLIB                      += -L$(OPENSSL_LIB_PATH) -lssl -lcrypto
 CLIB                      += -L$(LIVEMEDIA_LIB_PATH) -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
-CLIB                      += -L$(MSP_LIB_PATH) -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_vo
+CLIB                      += -L$(AX_LIB_PATH) -lax_sys -lax_vdec -lax_ivps -lax_vo
 CLIB                      += -L$(AXCL_LIB_PATH) -laxcl_rt -laxcl_pkg -laxcl_sys -laxcl_vdec -laxcl_venc -laxcl_ivps -laxcl_npu -laxcl_skel
-CLIB                      += -L$(THIRD_PARTY_PATH)/drm/lib -ldrm
+CLIB                      += -L$(DRM_LIB_PATH) -ldrm
 
 # install
 INSTALL_TARGET            := $(TARGET)
