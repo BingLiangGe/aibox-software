@@ -18,6 +18,7 @@
 #include <random>
 #include <chrono>
 #include "ax_base_type.h"
+#include "AppLogApi.h"
 
 #define UTILS "Utils"
 
@@ -25,6 +26,10 @@ class CCommonUtils {
 public:
     CCommonUtils(AX_VOID) = default;
     ~CCommonUtils(AX_VOID) = default;
+
+    static std::string GetPPLConfigDir() {
+        return "";
+    }
 
     // static AX_BOOL LoadImage(const AX_CHAR* pszImge, AX_U64* pPhyAddr, AX_VOID** ppVirAddr, AX_U32 nImgSize) {
     //     if (nullptr == pszImge || 0 == nImgSize) {
@@ -89,14 +94,14 @@ public:
     static std::string GetPathFromFileName(const std::string strFileName)
     {
         if (strFileName.empty()) {
-            LOG_MM_E(UTILS, "strFileName is empty");
+            LOG_M_E(UTILS, "strFileName is empty");
             return "";
         }
 
         size_t pos = strFileName.find_last_of("/");
         std::string strPath = strFileName.substr(0, pos + 1);
 
-        LOG_MM_D(UTILS, "get file path: %s", strPath.c_str());
+        LOG_M_D(UTILS, "get file path: %s", strPath.c_str());
 
         return strPath;
     }

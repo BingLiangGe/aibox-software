@@ -43,8 +43,7 @@ AX_BOOL CAppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
         return AX_FALSE;
     }
 
-    LOG_C("============== APP(APP Ver: %s, SDK Ver: %s) Started %s %s ==============\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(),
-          __DATE__, __TIME__);
+    LOG_C("APP(APP Ver: %s, SDK Ver: %s) Started %s %s\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(), __DATE__, __TIME__);
     return AX_TRUE;
 }
 
@@ -53,8 +52,7 @@ AX_BOOL CAppSystem::DeInit(AX_VOID) {
         return AX_FALSE;
     }
 
-    LOG_C("============== APP(APP Ver: %s, SDK Ver: %s) Exited %s %s ==============\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(),
-          __DATE__, __TIME__);
+    LOG_C("APP(APP Ver: %s, SDK Ver: %s) Exited %s %s\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(), __DATE__, __TIME__);
 
     DeInitAppLog();
 

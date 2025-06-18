@@ -15,6 +15,9 @@ AXCL_LIB_PATH             := $(THIRD_PARTY_PATH)/axcl/$(ARCH)/lib
 FFMPEG_INC_PATH           := $(THIRD_PARTY_PATH)/ffmpeg/$(ARCH)/include
 FFMPEG_LIB_PATH           := $(THIRD_PARTY_PATH)/ffmpeg/$(ARCH)/lib
 
+EXIF_INC_PATH             := $(THIRD_PARTY_PATH)/libexif/$(ARCH)/include
+EXIF_LIB_PATH             := $(THIRD_PARTY_PATH)/libexif/$(ARCH)/lib
+
 LIVEMEDIA_INC_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/include
 LIVEMEDIA_LIB_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/lib
 
@@ -45,10 +48,15 @@ SRCCPPS                   := $(wildcard $(SRC_PATH)/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/log/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/pool/AXPoolManager.cpp) \
                              $(wildcard $(SRC_PATH)/component/rtsp/*.cpp) \
+                             $(wildcard $(SRC_PATH)/component/stage/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/transfer/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/utils/ElapsedTimer.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/FramerateCtrlHelper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/OptionHelper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/PrintHelper.cpp) \
                              $(wildcard $(SRC_PATH)/component/vdec/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/vdec/stream/FileStreamer.cpp) \
+                             $(wildcard $(SRC_PATH)/component/venc/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/vo/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/yuv/*.cpp)
 
@@ -77,10 +85,12 @@ CINCLUDE                  := -I$(SRC_PATH) \
                              -I$(AIBOX_HOME_PATH)/aibox/component/log \
                              -I$(AIBOX_HOME_PATH)/aibox/component/pool \
                              -I$(AIBOX_HOME_PATH)/aibox/component/rtsp \
+                             -I$(AIBOX_HOME_PATH)/aibox/component/stage \
                              -I$(AIBOX_HOME_PATH)/aibox/component/transfer \
                              -I$(AIBOX_HOME_PATH)/aibox/component/utils \
                              -I$(AIBOX_HOME_PATH)/aibox/component/vdec \
                              -I$(AIBOX_HOME_PATH)/aibox/component/vdec/stream \
+                             -I$(AIBOX_HOME_PATH)/aibox/component/venc \
                              -I$(AIBOX_HOME_PATH)/aibox/component/vo \
                              -I$(AIBOX_HOME_PATH)/aibox/component/yuv
 
@@ -109,9 +119,10 @@ CLIB                      += -Wl,-rpath-link=$(AXCL_LIB_PATH):$(AX_LIB_PATH):$(F
 CLIB                      += -L$(FFMPEG_LIB_PATH) -lavcodec -lavutil -lavformat
 CLIB                      += -L$(OPENSSL_LIB_PATH) -lssl -lcrypto
 CLIB                      += -L$(LIVEMEDIA_LIB_PATH) -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
-CLIB                      += -L$(AX_LIB_PATH) -lax_sys -lax_vdec -lax_ivps -lax_vo
+CLIB                      += -L$(AX_LIB_PATH) -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_vo
 CLIB                      += -L$(AXCL_LIB_PATH) -laxcl_rt -laxcl_pkg -laxcl_sys -laxcl_vdec -laxcl_venc -laxcl_ivps -laxcl_npu -laxcl_skel
 CLIB                      += -L$(DRM_LIB_PATH) -ldrm
+CLIB                      += -L$(EXIF_LIB_PATH) -lexif
 
 # install
 INSTALL_TARGET            := $(TARGET)
