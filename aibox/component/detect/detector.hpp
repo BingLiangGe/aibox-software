@@ -1,14 +1,5 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
-#pragma once
+#ifndef _AX650N_AIBOX_COMPONENT_DETECT_DETECTOR_H_
+#define _AX650N_AIBOX_COMPONENT_DETECT_DETECTOR_H_
 
 #include <vector>
 
@@ -65,9 +56,9 @@ typedef struct {
  * @brief
  *
  */
-class CDetector {
+class Detector {
 public:
-    CDetector(AX_VOID) = default;
+    Detector(AX_VOID) = default;
 
     AX_BOOL Init(AX_S32 nDevID, const DETECTOR_ATTR_T& stAttr);
     AX_BOOL DeInit(AX_VOID);
@@ -101,3 +92,5 @@ protected:
     std::mutex m_mtxSkel;
     CAXResource<SKEL_FRAME_PRIVATE_DATA_T> m_skelData;
 };
+
+#endif // _AX650N_AIBOX_COMPONENT_DETECT_DETECTOR_H_

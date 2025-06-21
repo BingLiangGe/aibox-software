@@ -22,7 +22,7 @@
  */
 class CDispatchObserver final : public IObserver {
 public:
-    CDispatchObserver(CDispatcher* pSink, AX_U32 nChn) noexcept : m_pSink(pSink), m_nChn(nChn){};
+    CDispatchObserver(Dispatcher* pSink, AX_U32 nChn) noexcept : m_pSink(pSink), m_nChn(nChn){};
     virtual ~CDispatchObserver(AX_VOID) = default;
 
     AX_BOOL OnRecvData(OBS_TARGET_TYPE_E eTarget, AX_U32 nGrp, AX_U32 nChn, AX_VOID* pData) override {
@@ -42,6 +42,6 @@ public:
     }
 
 private:
-    CDispatcher* m_pSink;
+    Dispatcher* m_pSink;
     AX_U32 m_nChn;
 };

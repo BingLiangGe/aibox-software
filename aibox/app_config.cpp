@@ -6,7 +6,7 @@
 
 #include <unistd.h>
 
-std::string CAppConfig::GetExecPath(AX_VOID) {
+std::string AppConfig::GetExecPath(AX_VOID) {
     std::string strPath;
     AX_CHAR szPath[260] = {0};
     ssize_t sz = readlink("/proc/self/exe", szPath, sizeof(szPath));
@@ -20,7 +20,7 @@ std::string CAppConfig::GetExecPath(AX_VOID) {
     return strPath;
 }
 
-AX_BOOL CAppConfig::Init(AX_VOID) {
+AX_BOOL AppConfig::Init(AX_VOID) {
     std::string strIniPath = GetExecPath() + "axcl_host.conf";
     if (!m_IniHost.Load(strIniPath)) {
         return AX_FALSE;
@@ -34,7 +34,7 @@ AX_BOOL CAppConfig::Init(AX_VOID) {
     return AX_TRUE;
 }
 
-STREAM_CONFIG_T CAppConfig::GetStreamConfig(AX_VOID) {
+STREAM_CONFIG_T AppConfig::GetStreamConfig(AX_VOID) {
     STREAM_CONFIG_T conf;
     const AX_CHAR *SECT = "STREAM";
 
@@ -73,7 +73,7 @@ STREAM_CONFIG_T CAppConfig::GetStreamConfig(AX_VOID) {
     return conf; /* RVO: optimized by compiler */
 }
 
-DISPVO_CONFIG_T CAppConfig::GetDispVoConfig(AX_VOID) {
+DISPVO_CONFIG_T AppConfig::GetDispVoConfig(AX_VOID) {
     DISPVO_CONFIG_T conf;
     const AX_CHAR *SECT = "DISPC";
 
@@ -90,7 +90,7 @@ DISPVO_CONFIG_T CAppConfig::GetDispVoConfig(AX_VOID) {
     return conf; /* RVO: optimized by compiler */
 }
 
-DEV_CONFIG_T CAppConfig::GetDevConfig(AX_VOID) {
+DEV_CONFIG_T AppConfig::GetDevConfig(AX_VOID) {
     DEV_CONFIG_T conf;
     const AX_CHAR *SECT = "DEVICE";
 
@@ -99,7 +99,7 @@ DEV_CONFIG_T CAppConfig::GetDevConfig(AX_VOID) {
     return conf; /* RVO: optimized by compiler */
 }
 
-VDEC_CONFIG_T CAppConfig::GetVdecConfig(AX_VOID) {
+VDEC_CONFIG_T AppConfig::GetVdecConfig(AX_VOID) {
     VDEC_CONFIG_T conf;
     const AX_CHAR *SECT = "VDEC";
 
@@ -140,7 +140,7 @@ VDEC_CONFIG_T CAppConfig::GetVdecConfig(AX_VOID) {
     return conf; /* RVO: optimized by compiler */
 }
 
-DETECT_CONFIG_T CAppConfig::GetDetectConfig(AX_VOID) {
+DETECT_CONFIG_T AppConfig::GetDetectConfig(AX_VOID) {
     DETECT_CONFIG_T conf;
     const AX_CHAR *SECT = "DETECT";
 
@@ -175,7 +175,7 @@ DETECT_CONFIG_T CAppConfig::GetDetectConfig(AX_VOID) {
     return conf; /* RVO: optimized by compiler */
 }
 
-CAPTURE_CONFIG_T CAppConfig::GetCaptureConfig(AX_VOID) {
+CAPTURE_CONFIG_T AppConfig::GetCaptureConfig(AX_VOID) {
     CAPTURE_CONFIG_T conf;
     const AX_CHAR *SECT = "CAPTURE";
 

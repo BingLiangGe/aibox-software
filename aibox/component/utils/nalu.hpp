@@ -1,14 +1,5 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
-#pragma once
+#ifndef _AX650N_AIBOX_COMPONENT_UTILS_NALU_H_
+#define _AX650N_AIBOX_COMPONENT_UTILS_NALU_H_
 
 typedef enum {
     NALU_TYPE_NON = 0,
@@ -19,3 +10,5 @@ typedef enum {
     NALU_TYPE_IDR = 5,  // IDR
     NALU_TYPE_OTH = 6   // NO IDR, simpy to classify P, B... to OTH
 } STREAM_NALU_TYPE_E;
+
+#endif // _AX650N_AIBOX_COMPONENT_UTILS_NALU_H_

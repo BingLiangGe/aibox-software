@@ -16,9 +16,9 @@
 #include <memory>
 #include <string>
 
-#include "AppLogApi.h"
-#include "cmdline.h"
-#include "ElapsedTimer.hpp"
+#include "app_log_api.h"
+#include "cmd_line.hpp"
+#include "elapsed_timer.hpp"
 #include "GlobalDef.h"
 #include "make_unique.hpp"
 
@@ -59,14 +59,14 @@ int main(int argc, char *argv[]) {
     a.parse_check(argc, argv);
     const std::string json = a.get<std::string>("json");
 
-    AX_MTRACE_ENTER(AXCL_DEMO);
+    AX_MTRACE_ENTER(AIBOX);
 
     printf("ENTER main\n");
     //mallopt(M_MMAP_MAX, 0);
     mallopt(M_TRIM_THRESHOLD, 1024*128);
 
     try {
-        std::unique_ptr<CAppBuilder> pApp = std::make_unique<CAppBuilder>();
+        std::unique_ptr<AppBuilder> pApp = std::make_unique<AppBuilder>();
         if (!pApp) {
             perror("create app builder failed.");
             return 1;
@@ -79,7 +79,7 @@ int main(int argc, char *argv[]) {
         gIsRunning = true;
         int nRunCount = 0;
         while (gIsRunning) {
-            CElapsedTimer::GetInstance()->mSleep(1000);
+            ElapsedTimer::GetInstance()->mSleep(1000);
             if (++nRunCount > 30) {
                 // Release memory back to the system every 30 seconds.
                 // https://linux.die.net/man/3/malloc_trim

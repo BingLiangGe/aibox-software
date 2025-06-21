@@ -1,11 +1,11 @@
 #include "app_builder.hpp"
 
-#include "AXPoolManager.hpp"
-#include "AppLogApi.h"
+#include "ax_pool_manager.hpp"
+#include "app_log_api.h"
 #include "dispatch_observer.hpp"
 #include "GlobalDef.h"
-#include "StreamerFactory.hpp"
-#include "VoObserver.hpp"
+#include "streamer_factory.hpp"
+#include "vo_observer.hpp"
 #include "CommonDef.h"
 #include "make_unique.hpp"
 
@@ -23,8 +23,8 @@
 
 using namespace std;
 
-AX_BOOL CAppBuilder::Init(const std::string &strJson) {
-    CAppConfig *pConfig = CAppConfig::GetInstance();
+AX_BOOL AppBuilder::Init(const std::string &strJson) {
+    AppConfig *pConfig = AppConfig::GetInstance();
     if (!pConfig->Init()) {
         printf("Load axcl demo config files failed.\n");
         return AX_FALSE;
@@ -57,7 +57,7 @@ AX_BOOL CAppBuilder::Init(const std::string &strJson) {
     m_nDecodeGrpCountDev = vdecConfig.nDecodeGrps;
     AXCL_DEMO_APP_SYS_ATTR_T tSysAttrHost{.nMaxGrp = (AX_U32)m_nDecodeGrpCountHst};
     AXCL_DEMO_APP_SYS_ATTR_T tSysAttrDevice{.nMaxGrp = (AX_U32)m_nDecodeGrpCountDev};
-    if (!m_sys.Init(tSysAttrHost, tSysAttrDevice, "AxclDemo")) {
+    if (!m_sys.Init(tSysAttrHost, tSysAttrDevice, "AIBOX")) {
         return AX_FALSE;
     }
 
@@ -66,7 +66,7 @@ AX_BOOL CAppBuilder::Init(const std::string &strJson) {
         return AX_FALSE;
     }
     else {
-        CDetectResult::GetInstance()->Clear();
+        DetectResult::GetInstance()->Clear();
     }
 
     /* [5]: Init Host */
@@ -82,7 +82,7 @@ AX_BOOL CAppBuilder::Init(const std::string &strJson) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHost(CAppConfig *pConfig) {
+AX_BOOL AppBuilder::InitHost(AppConfig *pConfig) {
     /* Init display and observer */
     DISPVO_CONFIG_T dispVoConfig = pConfig->GetDispVoConfig();
     dispVoConfig.nChnDepth = 4;
@@ -111,7 +111,7 @@ AX_BOOL CAppBuilder::InitHost(CAppConfig *pConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitDevice(CAppConfig *pConfig) {
+AX_BOOL AppBuilder::InitDevice(AppConfig *pConfig) {
     AX_BOOL bRet = AX_FALSE;
     do {
         // /* Init detector */
@@ -168,7 +168,7 @@ ERR_PROC:
     return bRet;
 }
 
-AX_BOOL CAppBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
+AX_BOOL AppBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
     const AX_U32 nCount = streamConfig.v.size();
     m_arrStreamer.resize(nCount);
     for (AX_U32 i = 0; i < nCount; ++i) {
@@ -182,7 +182,7 @@ AX_BOOL CAppBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
         stAttr.bSyncObs = AX_TRUE;
         stAttr.nDevID = m_nDeviceID;
 
-        m_arrStreamer[i] = CStreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
+        m_arrStreamer[i] = StreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
         if (!m_arrStreamer[i]) {
             return AX_FALSE;
         }
@@ -197,8 +197,8 @@ AX_BOOL CAppBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHostDisplay(const DISPVO_CONFIG_T &dispVoConfig) {
-    m_disp = make_shared<CVo>();
+AX_BOOL AppBuilder::InitHostDisplay(const DISPVO_CONFIG_T &dispVoConfig) {
+    m_disp = make_shared<VideoOutput>();
     if (!m_disp) {
         LOG_MM_E(TAG, "Create display instance failed.");
         return AX_FALSE;
@@ -228,7 +228,7 @@ AX_BOOL CAppBuilder::InitHostDisplay(const DISPVO_CONFIG_T &dispVoConfig) {
         return AX_FALSE;
     }
 
-    m_dispObserver = CObserverMaker::CreateObserver<CVoObserver>(m_disp.get(), DISPVO_CHN);
+    m_dispObserver = CObserverMaker::CreateObserver<VoObserver>(m_disp.get(), DISPVO_CHN);
     if (!m_dispObserver) {
         LOG_MM_E(TAG, "Create display observer instance failed.");
         return AX_FALSE;
@@ -237,11 +237,11 @@ AX_BOOL CAppBuilder::InitHostDisplay(const DISPVO_CONFIG_T &dispVoConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHostDispatcher(const string &strFontPath) {
+AX_BOOL AppBuilder::InitHostDispatcher(const string &strFontPath) {
     m_arrDispatcher.resize(m_nDecodeGrpCountHst);
     m_arrDispatchObserver.resize(m_nDecodeGrpCountHst);
     for (AX_U32 i = 0; i < m_nDecodeGrpCountHst; ++i) {
-        m_arrDispatcher[i] = make_unique<CDispatcher>();
+        m_arrDispatcher[i] = make_unique<Dispatcher>();
         if (!m_arrDispatcher[i]) {
             LOG_MM_E(TAG, "Create dispatcher %d instance failed.", i);
             return AX_FALSE;
@@ -269,9 +269,9 @@ AX_BOOL CAppBuilder::InitHostDispatcher(const string &strFontPath) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHostTransHelper(AX_VOID) {
+AX_BOOL AppBuilder::InitHostTransHelper(AX_VOID) {
     LOG_MM_C(TAG, "+++");
-    m_transHelper = make_unique<CTransferHelper>();
+    m_transHelper = make_unique<TransferHelper>();
     if (!m_transHelper) {
         LOG_MM_E(TAG, "Create transfer helper instance failed.");
         return AX_FALSE;
@@ -289,10 +289,10 @@ AX_BOOL CAppBuilder::InitHostTransHelper(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
+AX_BOOL AppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
     LOG_MM_C(TAG, "+++");
 
-    m_vdecHost = make_unique<CAxVideoDecoder>();
+    m_vdecHost = make_unique<AxVideoDecoder>();
     if (!m_vdecHost) {
         LOG_MM_E(TAG, "Create host video decoder instance failed.");
         return AX_FALSE;
@@ -397,11 +397,11 @@ AX_BOOL CAppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
             }
 
             AX_VDEC_CHN_ATTR_T &stChn = tGrpAttr.stChnAttr[j];
-            AX_U32 nBlkSize = CAxVideoDecoder::GetBlkSize(stChn.u32PicWidth, stChn.u32PicHeight, stChn.u32FrameStride, tGrpAttr.enCodecType,
+            AX_U32 nBlkSize = AxVideoDecoder::GetBlkSize(stChn.u32PicWidth, stChn.u32PicHeight, stChn.u32FrameStride, tGrpAttr.enCodecType,
                                                           &stChn.stCompressInfo, stChn.enImgFormat);
 
             if (0 == streamConfig.nUserPool) {
-                CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
+                AXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
                 LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
             } else {
                 AX_POOL_CONFIG_T stPoolConfig;
@@ -412,7 +412,7 @@ AX_BOOL CAppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
                 stPoolConfig.IsMergeMode = AX_FALSE;
                 stPoolConfig.CacheMode = POOL_CACHE_MODE_NONCACHE;
                 sprintf((AX_CHAR *)stPoolConfig.PoolName, "vdec_%d_pp%d_pool", i, j);
-                AX_POOL pool = CAXPoolManager::GetInstance()->CreatePool(stPoolConfig);
+                AX_POOL pool = AXPoolManager::GetInstance()->CreatePool(stPoolConfig);
                 if (AX_INVALID_POOLID == pool) {
                     return AX_FALSE;
                 }
@@ -428,7 +428,7 @@ AX_BOOL CAppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
     }
 
     if (0 == streamConfig.nUserPool) {
-        if (!CAXPoolManager::GetInstance()->CreateFloorPlan(512)) {
+        if (!AXPoolManager::GetInstance()->CreateFloorPlan(512)) {
             return AX_FALSE;
         }
     }
@@ -438,7 +438,7 @@ AX_BOOL CAppBuilder::InitHostDecoder(const STREAM_CONFIG_T &streamConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
+AX_BOOL AppBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
     AX_BOOL bRet = AX_FALSE;
 
     do {
@@ -467,7 +467,7 @@ AX_BOOL CAppBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
                 stAttr.stChnAttr[i].stPoolAttr.nFrmBufNum = 5 + 1;
             }
 
-            CIVPS* pIvpsIns = CIVPS::CreateInstance(m_nDeviceID, stAttr);
+            AxclIVPS* pIvpsIns = AxclIVPS::CreateInstance(m_nDeviceID, stAttr);
             if (!pIvpsIns) {
                 LOG_M_E(TAG, "[Grp%02d] IVPS initialize failed.", stAttr.nGrpId);
                 break;
@@ -502,10 +502,10 @@ AX_BOOL CAppBuilder::InitDeviceIvps(const IVPS_CONFIG_T &tIvpsConfig) {
     return bRet;
 }
 
-AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
+AX_BOOL AppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
     LOG_MM_C(TAG, "+++");
 
-    m_vdecDevice = make_unique<CAxclVideoDecoder>();
+    m_vdecDevice = make_unique<AxclVideoDecoder>();
     if (!m_vdecDevice) {
         LOG_MM_E(TAG, "Create device video decoder instance failed.");
         return AX_FALSE;
@@ -557,7 +557,7 @@ AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
                         tChnAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
 
                         if (tGrpAttr.bPrivatePool) {
-                            tChnAttr.u32FrameBufSize = CAxclVideoDecoder::GetBlkSize(tChnAttr.u32PicWidth, tChnAttr.u32PicHeight, tChnAttr.u32FrameStride, tGrpAttr.enCodecType,
+                            tChnAttr.u32FrameBufSize = AxclVideoDecoder::GetBlkSize(tChnAttr.u32PicWidth, tChnAttr.u32PicHeight, tChnAttr.u32FrameStride, tGrpAttr.enCodecType,
                                                                                      &tChnAttr.stCompressInfo, tChnAttr.enImgFormat);
                             tChnAttr.u32FrameBufCnt = tChnAttr.u32OutputFifoDepth;
                         }
@@ -638,7 +638,7 @@ AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
             //                                                 &stChn.stCompressInfo, stChn.enImgFormat);
 
             //     if (0 == tVdecConfig.nUserPool) {
-            //         CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
+            //         AXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, stChn.u32OutputFifoDepth);
             //         LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, stChn.u32OutputFifoDepth);
             //     } else {
             //         AX_POOL_CONFIG_T stPoolConfig;
@@ -649,7 +649,7 @@ AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
             //         stPoolConfig.IsMergeMode = AX_FALSE;
             //         stPoolConfig.CacheMode = POOL_CACHE_MODE_NONCACHE;
             //         sprintf((AX_CHAR *)stPoolConfig.PoolName, "vdec_%d_pp%d_pool", i, j);
-            //         AX_POOL pool = CAXPoolManager::GetInstance()->CreatePool(stPoolConfig);
+            //         AX_POOL pool = AXPoolManager::GetInstance()->CreatePool(stPoolConfig);
             //         if (AX_INVALID_POOLID == pool) {
             //             return AX_FALSE;
             //         }
@@ -667,7 +667,7 @@ AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
         }
 
         // if (0 == tVdecConfig.nUserPool) {
-        //     if (!CAXPoolManager::GetInstance()->CreateFloorPlan(512)) {
+        //     if (!AXPoolManager::GetInstance()->CreateFloorPlan(512)) {
         //         return AX_FALSE;
         //     }
         // }
@@ -678,12 +678,12 @@ AX_BOOL CAppBuilder::InitDeviceDecoder(const VDEC_CONFIG_T& tVdecConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfig) {
+AX_BOOL AppBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfig) {
     LOG_MM_C(TAG, "+++");
 
     m_bEnableDetect = tDetectConfig.bEnable;
     if (m_bEnableDetect) {
-        m_detector = make_unique<CDetector>();
+        m_detector = make_unique<Detector>();
         if (!m_detector) {
             LOG_M_E(TAG, "%s: create detector instance fail", __func__);
             return AX_FALSE;
@@ -707,7 +707,7 @@ AX_BOOL CAppBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfig) {
             return AX_FALSE;
         }
 
-        m_detectorObserver = CObserverMaker::CreateObserver<CDetectObserver>(m_detector.get(), DETECT_CHN_DEV);
+        m_detectorObserver = CObserverMaker::CreateObserver<DetectObserver>(m_detector.get(), DETECT_CHN_DEV);
         if (!m_detectorObserver) {
             LOG_M_E(TAG, "%s: create detect observer fail", __func__);
             return AX_FALSE;
@@ -718,7 +718,7 @@ AX_BOOL CAppBuilder::InitDeviceDetector(const DETECT_CONFIG_T &tDetectConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
+AX_BOOL AppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
     LOG_MM_C(TAG, "+++");
 
     m_bEnableCapture = tCaptureConfig.bEnable;
@@ -727,7 +727,7 @@ AX_BOOL CAppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
         tAttr.nGrpCount = m_nDecodeGrpCountDev;
         tAttr.nSkipFrm = tCaptureConfig.nSkipFrm;
 
-        m_capture = make_unique<CCapture>();
+        m_capture = make_unique<Capture>();
         if (!m_capture) {
             LOG_M_E(TAG, "%s: create capture instance fail", __func__);
             return AX_FALSE;
@@ -737,7 +737,7 @@ AX_BOOL CAppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
             return AX_FALSE;
         }
 
-        m_captureObserver = CObserverMaker::CreateObserver<CCaptureObserver>(m_capture.get());
+        m_captureObserver = CObserverMaker::CreateObserver<CaptureObserver>(m_capture.get());
         if (!m_captureObserver) {
             LOG_M_E(TAG, "%s: create capture observer fail", __func__);
             return AX_FALSE;
@@ -748,7 +748,7 @@ AX_BOOL CAppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::DeInit(AX_VOID) {
+AX_BOOL AppBuilder::DeInit(AX_VOID) {
     /* destroy instances */
 #define DESTORY_INSTANCE(p) \
     do {                    \
@@ -810,7 +810,7 @@ AX_BOOL CAppBuilder::DeInit(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::Start(const std::string &strJson) {
+AX_BOOL AppBuilder::Start(const std::string &strJson) {
     LOG_MM_W(TAG, "+++");
 
     if (!Init(strJson)) {
@@ -845,7 +845,7 @@ AX_BOOL CAppBuilder::Start(const std::string &strJson) {
     return AX_FALSE;
 }
 
-AX_BOOL CAppBuilder::Stop(AX_VOID) {
+AX_BOOL AppBuilder::Stop(AX_VOID) {
     // for (auto &&m : m_arrStreamer) {
     //     m->UnRegObserver(m_vdecHost.get());
     // }
@@ -874,7 +874,7 @@ AX_BOOL CAppBuilder::Stop(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppBuilder::StartHost(AX_VOID) {
+AX_BOOL AppBuilder::StartHost(AX_VOID) {
     if (m_disp) {
         if (!m_disp->Start()) {
             return AX_FALSE;
@@ -910,7 +910,7 @@ AX_BOOL CAppBuilder::StartHost(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_VOID CAppBuilder::StopHost(AX_VOID) {
+AX_VOID AppBuilder::StopHost(AX_VOID) {
     // if (m_vdecHost) {
     //     m_vdecHost->UnRegAllObservers();
     // }
@@ -952,7 +952,7 @@ AX_VOID CAppBuilder::StopHost(AX_VOID) {
     // }
 }
 
-AX_BOOL CAppBuilder::StartDevice(AX_VOID) {
+AX_BOOL AppBuilder::StartDevice(AX_VOID) {
     // if (m_detector) {
     //     if (!m_detector->Start()) {
     //         return AX_FALSE;
@@ -988,7 +988,7 @@ AX_BOOL CAppBuilder::StartDevice(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_VOID CAppBuilder::StopDevice(AX_VOID) {
+AX_VOID AppBuilder::StopDevice(AX_VOID) {
     // if (m_detector) {
     //     m_detector->Clear();
     //     if (!m_detector->Stop()) {
@@ -1024,7 +1024,7 @@ AX_VOID CAppBuilder::StopDevice(AX_VOID) {
     }
 }
 
-AX_BOOL CAppBuilder::QueryStreamsAllEof(AX_VOID) {
+AX_BOOL AppBuilder::QueryStreamsAllEof(AX_VOID) {
     AX_U32 nEofCnt = 0;
 
     STREAMER_STAT_T stStat;

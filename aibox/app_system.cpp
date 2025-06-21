@@ -2,8 +2,8 @@
 
 #include "app_config.hpp"
 
-#include "AXPoolManager.hpp"
-#include "AppLogApi.h"
+#include "ax_pool_manager.hpp"
+#include "app_log_api.h"
 #include "arraysize.h"
 
 /* host */
@@ -23,7 +23,7 @@
 #include <string.h>
 #include <unistd.h>
 
-AX_BOOL CAppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
+AX_BOOL AppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
                               const AXCL_DEMO_APP_SYS_ATTR_T& stAttrDevice,
                               const std::string& strAppName) {
     if (0 == stAttrHost.nMaxGrp || 0 == stAttrDevice.nMaxGrp) {
@@ -47,7 +47,7 @@ AX_BOOL CAppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
     return AX_TRUE;
 }
 
-AX_BOOL CAppSystem::DeInit(AX_VOID) {
+AX_BOOL AppSystem::DeInit(AX_VOID) {
     if (!DeInitSysMods()) {
         return AX_FALSE;
     }
@@ -59,7 +59,7 @@ AX_BOOL CAppSystem::DeInit(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppSystem::InitAppLog(const std::string& strAppName) {
+AX_BOOL AppSystem::InitAppLog(const std::string& strAppName) {
     APP_LOG_ATTR_T stAttr;
     memset(&stAttr, 0, sizeof(stAttr));
     stAttr.nTarget = APP_LOG_TARGET_STDOUT;
@@ -79,18 +79,18 @@ AX_BOOL CAppSystem::InitAppLog(const std::string& strAppName) {
     return (0 == AX_APP_Log_Init(&stAttr)) ? AX_TRUE : AX_FALSE;
 }
 
-AX_BOOL CAppSystem::DeInitAppLog(AX_VOID) {
+AX_BOOL AppSystem::DeInitAppLog(AX_VOID) {
     AX_APP_Log_DeInit();
     return AX_TRUE;
 }
 
-AX_BOOL CAppSystem::InitSysMods(AX_VOID) {
+AX_BOOL AppSystem::InitSysMods(AX_VOID) {
     m_arrMods.clear();
     m_arrMods.reserve(8);
-    m_arrMods.push_back({AX_FALSE, "SYS", std::bind(&CAppSystem::APP_SYS_Init, this), std::bind(&CAppSystem::APP_SYS_DeInit, this)});
-    m_arrMods.push_back({AX_FALSE, "VDEC", std::bind(&CAppSystem::APP_VDEC_Init, this), std::bind(&CAppSystem::APP_VDEC_DeInit, this)});
-    m_arrMods.push_back({AX_FALSE, "VENC", std::bind(&CAppSystem::APP_VENC_Init, this), std::bind(&CAppSystem::APP_VENC_DeInit, this)});
-    m_arrMods.push_back({AX_FALSE, "IVPS", std::bind(&CAppSystem::APP_IVPS_Init, this), std::bind(&CAppSystem::APP_IVPS_DeInit, this)});
+    m_arrMods.push_back({AX_FALSE, "SYS", std::bind(&AppSystem::APP_SYS_Init, this), std::bind(&AppSystem::APP_SYS_DeInit, this)});
+    m_arrMods.push_back({AX_FALSE, "VDEC", std::bind(&AppSystem::APP_VDEC_Init, this), std::bind(&AppSystem::APP_VDEC_DeInit, this)});
+    m_arrMods.push_back({AX_FALSE, "VENC", std::bind(&AppSystem::APP_VENC_Init, this), std::bind(&AppSystem::APP_VENC_DeInit, this)});
+    m_arrMods.push_back({AX_FALSE, "IVPS", std::bind(&AppSystem::APP_IVPS_Init, this), std::bind(&AppSystem::APP_IVPS_DeInit, this)});
 
 #ifndef __DUMMY_VO__
     m_arrMods.push_back({AX_FALSE, "DISP", AX_VO_Init, AX_VO_Deinit}); // for host only
@@ -109,7 +109,7 @@ AX_BOOL CAppSystem::InitSysMods(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CAppSystem::DeInitSysMods(AX_VOID) {
+AX_BOOL AppSystem::DeInitSysMods(AX_VOID) {
     const auto nSize = m_arrMods.size();
     if (0 == nSize) {
         return AX_TRUE;
@@ -131,17 +131,17 @@ AX_BOOL CAppSystem::DeInitSysMods(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_S32 CAppSystem::APP_SKEL_Init(AX_VOID) {
+AX_S32 AppSystem::APP_SKEL_Init(AX_VOID) {
     /* only for axcl device */
     return 0;
 }
 
-AX_S32 CAppSystem::APP_SKEL_DeInit(AX_VOID) {
+AX_S32 AppSystem::APP_SKEL_DeInit(AX_VOID) {
     /* only for axcl device */
     return 0;
 }
 
-AX_S32 CAppSystem::APP_IVPS_Init(AX_VOID) {
+AX_S32 AppSystem::APP_IVPS_Init(AX_VOID) {
     AX_S32 ret = AX_IVPS_Init();
     if (0 != ret) {
         LOG_E("%s: AX_IVPS_Init() fail, ret = 0x%x", __func__, ret);
@@ -157,7 +157,7 @@ AX_S32 CAppSystem::APP_IVPS_Init(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_IVPS_DeInit(AX_VOID) {
+AX_S32 AppSystem::APP_IVPS_DeInit(AX_VOID) {
     AX_S32 ret = AX_IVPS_Deinit();
     if (0 != ret) {
         LOG_E("%s: AX_IVPS_Deinit() fail, ret = 0x%x", __func__, ret);
@@ -173,7 +173,7 @@ AX_S32 CAppSystem::APP_IVPS_DeInit(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_VDEC_Init(AX_VOID) {
+AX_S32 AppSystem::APP_VDEC_Init(AX_VOID) {
     /* for host */
     AX_VDEC_MOD_ATTR_T stModAttr;
     memset(&stModAttr, 0, sizeof(stModAttr));
@@ -199,7 +199,7 @@ AX_S32 CAppSystem::APP_VDEC_Init(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_VDEC_DeInit(AX_VOID) {
+AX_S32 AppSystem::APP_VDEC_DeInit(AX_VOID) {
     /* for host */
     AX_S32 ret = AX_VDEC_Deinit();
     if (0 != ret) {
@@ -215,7 +215,7 @@ AX_S32 CAppSystem::APP_VDEC_DeInit(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_VENC_Init(AX_VOID) {
+AX_S32 AppSystem::APP_VENC_Init(AX_VOID) {
     /* only for axcl device */
     AX_VENC_MOD_ATTR_T stModAttr;
     memset(&stModAttr, 0x0, sizeof(stModAttr));
@@ -232,7 +232,7 @@ AX_S32 CAppSystem::APP_VENC_Init(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_VENC_DeInit(AX_VOID) {
+AX_S32 AppSystem::APP_VENC_DeInit(AX_VOID) {
     /* only for axcl device */
     AX_S32 ret = AXCL_VENC_Deinit();
     if (0 != ret) {
@@ -242,7 +242,7 @@ AX_S32 CAppSystem::APP_VENC_DeInit(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_SYS_Init(AX_VOID) {
+AX_S32 AppSystem::APP_SYS_Init(AX_VOID) {
     /* for host */
     AX_S32 ret = AX_SYS_Init();
     if (0 != ret) {
@@ -274,10 +274,10 @@ AX_S32 CAppSystem::APP_SYS_Init(AX_VOID) {
     return 0;
 }
 
-AX_S32 CAppSystem::APP_SYS_DeInit(AX_VOID) {
+AX_S32 AppSystem::APP_SYS_DeInit(AX_VOID) {
     AX_S32 ret = AX_SUCCESS;
 
-    if (!CAXPoolManager::GetInstance()->DestoryAllPools()) {
+    if (!AXPoolManager::GetInstance()->DestoryAllPools()) {
         return -1;
     }
 
@@ -298,7 +298,7 @@ AX_S32 CAppSystem::APP_SYS_DeInit(AX_VOID) {
     return 0;
 }
 
-string CAppSystem::GetSdkVersion(AX_VOID) {
+string AppSystem::GetSdkVersion(AX_VOID) {
     string strSdkVer{"Unknown"};
     if (FILE* fp = fopen("/proc/ax_proc/version", "r")) {
         constexpr AX_U32 SDK_VERSION_PREFIX_LEN = strlen("Ax_Version") + 1;

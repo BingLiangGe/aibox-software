@@ -1,29 +1,20 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
-#pragma once
-
-#include <exception>
+#ifndef _AX650N_AIBOX_COMPONENT_DETECT_DETECTOBSERVER_H_
+#define _AX650N_AIBOX_COMPONENT_DETECT_DETECTOBSERVER_H_
 
 #include "AXFrame.hpp"
 #include "detector.hpp"
 #include "IObserver.h"
 
+#include <exception>
+
 /**
  * @brief
  *
  */
-class CDetectObserver final : public IObserver {
+class DetectObserver final : public IObserver {
 public:
-    CDetectObserver(CDetector* pSink, AX_U32 nChn) noexcept : m_pSink(pSink){};
-    virtual ~CDetectObserver(AX_VOID) = default;
+    DetectObserver(Detector* pSink, AX_U32 nChn) noexcept : m_pSink(pSink){};
+    virtual ~DetectObserver(AX_VOID) = default;
 
     AX_BOOL OnRecvData(OBS_TARGET_TYPE_E eTarget, AX_U32 nGrp, AX_U32 nChn, AX_VOID* pData) override {
         if (nullptr == pData) {
@@ -46,5 +37,7 @@ public:
     }
 
 private:
-    CDetector* m_pSink;
+    Detector* m_pSink;
 };
+
+#endif // _AX650N_AIBOX_COMPONENT_DETECT_DETECTOBSERVER_H_

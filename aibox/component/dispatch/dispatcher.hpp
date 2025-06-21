@@ -1,21 +1,12 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
-#pragma once
+#ifndef _AX650N_AIBOX_COMPONENT_DISPATCH_DISPATCHOBSERVER_H_
+#define _AX650N_AIBOX_COMPONENT_DISPATCH_DISPATCHOBSERVER_H_
 
 #include <list>
 
 #include "AXFrame.hpp"
 #include "AXLockQ.hpp"
 #include "AXThread.hpp"
-#include "BmpOSD.hpp"
+#include "bmp_osd.hpp"
 #include "detect_result.hpp"
 #include "IObserver.h"
 
@@ -30,9 +21,9 @@ typedef struct {
     AX_S32 nDepth;
 } DISPATCH_ATTR_T;
 
-class CDispatcher {
+class Dispatcher {
 public:
-    CDispatcher(AX_VOID) = default;
+    Dispatcher(AX_VOID) = default;
 
     AX_BOOL Init(const DISPATCH_ATTR_T& stAttr);
     AX_BOOL DeInit(AX_VOID);
@@ -66,6 +57,8 @@ protected:
     AX_BOOL m_bAlgoSwitching {AX_FALSE};
 
 #ifdef DRAW_FHVP_LABEL
-    CBmpOSD m_font;
+    BmpOSD m_font;
 #endif
 };
+
+#endif // _AX650N_AIBOX_COMPONENT_DISPATCH_DISPATCHOBSERVER_H_

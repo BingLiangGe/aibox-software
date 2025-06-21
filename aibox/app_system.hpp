@@ -11,10 +11,10 @@ typedef struct {
     AX_U32 nMaxGrp;
 } AXCL_DEMO_APP_SYS_ATTR_T;
 
-class CAppSystem {
+class AppSystem {
 public:
-    CAppSystem(AX_VOID) = default;
-    virtual ~CAppSystem(AX_VOID) = default;
+    AppSystem(AX_VOID) = default;
+    virtual ~AppSystem(AX_VOID) = default;
 
     AX_BOOL Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
                  const AXCL_DEMO_APP_SYS_ATTR_T& stAttrDevice,

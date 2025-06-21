@@ -1,19 +1,11 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#ifndef _AX650N_AIBOX_COMPONENT_UTILS_FPSCTRL_H_
+#define _AX650N_AIBOX_COMPONENT_UTILS_FPSCTRL_H_
 
-#pragma once
 #include "ax_base_type.h"
 
-class CFpsCtrl {
+class FpsCtrl {
 public:
-    CFpsCtrl(AX_U32 nFps);
+    FpsCtrl(AX_U32 nFps);
 
     AX_VOID Reset(AX_VOID);
     AX_VOID Control(AX_U64 nSeqNum, AX_U32 nMargin = 0 /* microseconds */);
@@ -26,11 +18,13 @@ private:
     AX_U64 m_nCurrPTS = {0};
 };
 
-inline AX_VOID CFpsCtrl::Reset(AX_VOID) {
+inline AX_VOID FpsCtrl::Reset(AX_VOID) {
     m_nCurrPTS = 0;
     m_nNextPTS = 0;
 }
 
-inline AX_U64 CFpsCtrl::GetCurPTS(AX_VOID) {
+inline AX_U64 FpsCtrl::GetCurPTS(AX_VOID) {
     return m_nCurrPTS;
 }
+
+#endif // _AX650N_AIBOX_COMPONENT_UTILS_FPSCTRL_H_

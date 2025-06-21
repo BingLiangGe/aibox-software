@@ -1,31 +1,21 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
 #include "detector.hpp"
+
+#include "AXException.hpp"
+#include "app_log_api.h"
+#include "detect_result.hpp"
+#include "elapsed_timer.hpp"
+
+#include "axcl_rt_context.h"
 
 #include <string.h>
 #include <chrono>
 #include <exception>
 
-#include "AXException.hpp"
-#include "AppLogApi.h"
-#include "detect_result.hpp"
-#include "ElapsedTimer.hpp"
-
-#include "axcl_rt_context.h"
-
 using namespace std;
 #define DETECTOR "SKEL"
 
 static AX_VOID SkelResultCallback(AXCL_SKEL_HANDLE pHandle, AXCL_SKEL_RESULT_T *pstResult, AX_VOID *pUserData) {
-    CDetector *pThis = (CDetector *)pUserData;
+    Detector *pThis = (Detector *)pUserData;
     if (!pThis) {
         THROW_AX_EXCEPTION("skel handle %p result callback user data is nil", pHandle);
     }
@@ -73,7 +63,7 @@ static AX_VOID SkelResultCallback(AXCL_SKEL_HANDLE pHandle, AXCL_SKEL_RESULT_T *
     fhvp.nCount = index;
 
     /* save fhvp result */
-    CDetectResult::GetInstance()->Push(pPrivData->nGrpId, fhvp);
+    DetectResult::GetInstance()->Push(pPrivData->nGrpId, fhvp);
 
     /* release fhvp result */
     AXCL_SKEL_Release((AX_VOID *)pstResult);
@@ -82,7 +72,7 @@ static AX_VOID SkelResultCallback(AXCL_SKEL_HANDLE pHandle, AXCL_SKEL_RESULT_T *
     pThis->ReleaseSkelPrivateData(pPrivData);
 }
 
-AX_VOID CDetector::RunDetect(AX_VOID *pArg) {
+AX_VOID Detector::RunDetect(AX_VOID *pArg) {
     LOG_M_C(DETECTOR, "detect thread is running");
 
     axclrtContext context;
@@ -157,7 +147,7 @@ AX_VOID CDetector::RunDetect(AX_VOID *pArg) {
     LOG_M_D(DETECTOR, "%s: ---", __func__);
 }
 
-AX_BOOL CDetector::Init(AX_S32 nDevID, const DETECTOR_ATTR_T &stAttr) {
+AX_BOOL Detector::Init(AX_S32 nDevID, const DETECTOR_ATTR_T &stAttr) {
     LOG_MM_C(DETECTOR, "+++");
 
     if (0 == stAttr.nGrpCount) {
@@ -192,7 +182,7 @@ AX_BOOL CDetector::Init(AX_S32 nDevID, const DETECTOR_ATTR_T &stAttr) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::DeInit(AX_VOID) {
+AX_BOOL Detector::DeInit(AX_VOID) {
     LOG_MM_C(DETECTOR, "+++");
 
     if (m_arrFrameQ) {
@@ -206,7 +196,7 @@ AX_BOOL CDetector::DeInit(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::InitSkel() {
+AX_BOOL Detector::InitSkel() {
     LOG_MM_C(DETECTOR, "+++");
 
     /* [1]: SKEL init */
@@ -324,7 +314,7 @@ AX_BOOL CDetector::InitSkel() {
     return AX_FALSE;
 }
 
-AX_BOOL CDetector::DeInitSkel(AX_VOID) {
+AX_BOOL Detector::DeInitSkel(AX_VOID) {
     LOG_MM_C(DETECTOR, "+++");
 
     AX_S32 ret;
@@ -334,8 +324,8 @@ AX_BOOL CDetector::DeInitSkel(AX_VOID) {
     }
 
     LOG_M_C(DETECTOR, "total detect result => body = %lld, vehicle = %lld, plate = %lld, cycle = %d",
-            CDetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_BODY), CDetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_VEHICLE),
-            CDetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_PLATE), CDetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_CYCLE));
+            DetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_BODY), DetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_VEHICLE),
+            DetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_PLATE), DetectResult::GetInstance()->GetTotalCount(DETECT_TYPE_CYCLE));
 
     for (AX_U32 nChn = 0; nChn < m_stAttr.nChannelNum; ++nChn) {
         if (m_hSkel[nChn]) {
@@ -358,7 +348,7 @@ AX_BOOL CDetector::DeInitSkel(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::Start(AX_VOID) {
+AX_BOOL Detector::Start(AX_VOID) {
     LOG_MM_C(DETECTOR, "+++");
 
     if (!InitSkel()) {
@@ -374,7 +364,7 @@ AX_BOOL CDetector::Start(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::Stop(AX_VOID) {
+AX_BOOL Detector::Stop(AX_VOID) {
     LOG_MM_C(DETECTOR, "+++");
 
     m_DetectThread.Stop();
@@ -401,7 +391,7 @@ AX_BOOL CDetector::Stop(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::Clear(AX_VOID) {
+AX_BOOL Detector::Clear(AX_VOID) {
     if (m_arrFrameQ) {
         for (AX_U32 i = 0; i < m_stAttr.nGrpCount; ++i) {
             ClearQueue(i);
@@ -411,7 +401,7 @@ AX_BOOL CDetector::Clear(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::SendFrame(const CAXFrame &axFrame) {
+AX_BOOL Detector::SendFrame(const CAXFrame &axFrame) {
     if (!m_DetectThread.IsRunning()) {
         return AX_TRUE;
     }
@@ -439,11 +429,11 @@ AX_BOOL CDetector::SendFrame(const CAXFrame &axFrame) {
     return AX_TRUE;
 }
 
-AX_BOOL CDetector::SkipFrame(const CAXFrame &axFrame) {
+AX_BOOL Detector::SkipFrame(const CAXFrame &axFrame) {
     return (1 == (axFrame.stFrame.stVFrame.stVFrame.u64SeqNum % m_stAttr.nSkipRate)) ? AX_FALSE : AX_TRUE;
 }
 
-AX_VOID CDetector::ClearQueue(AX_S32 nGrp) {
+AX_VOID Detector::ClearQueue(AX_S32 nGrp) {
     AX_U32 nCount = m_arrFrameQ[nGrp].GetCount();
     if (nCount > 0) {
         CAXFrame axFrame;

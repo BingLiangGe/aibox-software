@@ -3,8 +3,8 @@
 
 #include "ax_global_type.h"
 
-#include "AXSingleton.h"
-#include "IniWrapper.hpp"
+#include "ax_singleton.h"
+#include "ini_wrapper.hpp"
 
 #include <string>
 #include <vector>
@@ -95,8 +95,8 @@ typedef struct {
  * @brief
  *
  */
-class CAppConfig : public CAXSingleton<CAppConfig> {
-    friend class CAXSingleton<CAppConfig>;
+class AppConfig : public AXSingleton<AppConfig> {
+    friend class AXSingleton<AppConfig>;
 
 public:
     AX_BOOL Init(AX_VOID);
@@ -112,13 +112,13 @@ public:
     CAPTURE_CONFIG_T GetCaptureConfig(AX_VOID);
 
 private:
-    CAppConfig(AX_VOID) = default;
-    virtual ~CAppConfig(AX_VOID) = default;
+    AppConfig(AX_VOID) = default;
+    virtual ~AppConfig(AX_VOID) = default;
 
     string GetExecPath(AX_VOID);
 
 private:
-    CIniWrapper m_IniHost, m_IniDevice;
+    IniWrapper m_IniHost, m_IniDevice;
 };
 
 #endif // _AX650N_AIBOX_APP_CONFIG_H_

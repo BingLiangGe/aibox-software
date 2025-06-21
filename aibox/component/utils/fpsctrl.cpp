@@ -1,22 +1,14 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
 #include "fpsctrl.hpp"
+
+#include "app_log_api.h"
+#include "ax_sys_api.h"
+
 #include <chrono>
 #include <thread>
-#include "AppLogApi.h"
-#include "ax_sys_api.h"
 
 #define TAG "FPSCTRL"
 
-CFpsCtrl::CFpsCtrl(AX_U32 nFps) {
+FpsCtrl::FpsCtrl(AX_U32 nFps) {
     if (0 == nFps) {
         nFps = 30;
     }
@@ -24,7 +16,7 @@ CFpsCtrl::CFpsCtrl(AX_U32 nFps) {
     m_nIntervl = 1000000 / nFps;
 }
 
-AX_VOID CFpsCtrl::Control(AX_U64 nSeqNum, AX_U32 nMargin) {
+AX_VOID FpsCtrl::Control(AX_U64 nSeqNum, AX_U32 nMargin) {
     AX_SYS_GetCurPTS(&m_nCurrPTS);
 
     if (0 == m_nNextPTS) {

@@ -1,27 +1,18 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#ifndef _AX650N_AIBOX_COMPONENT_TRANSFER_TRANSFERHELPER_H_
+#define _AX650N_AIBOX_COMPONENT_TRANSFER_TRANSFERHELPER_H_
 
-#pragma once
+#include "ax_vdec_type.h"
+
+#include "AXThread.hpp"
+#include "ax_ring_buffer.h"
+#include "istream_handler.hpp"
 
 #include <vector>
 #include <list>
 #include <map>
 
-#include "ax_vdec_type.h"
-
-#include "AXThread.hpp"
-#include "AXRingBuffer.h"
-#include "IStreamHandler.hpp"
-
 typedef struct _TRANSFER_SEND_DATA {
-    CAXRingBuffer* pRingBuffer {nullptr};
+    AXRingBuffer* pRingBuffer {nullptr};
     AX_U8 nChannel;
     AX_U8 nFPS;
     _TRANSFER_SEND_DATA() {
@@ -36,10 +27,10 @@ typedef struct _TRANSFER_SEND_DATA {
 } TRANSFER_SEND_DATA_T;
 
 
-class CTransferHelper : public IStreamObserver  {
+class TransferHelper : public IStreamObserver  {
 public:
-    CTransferHelper(AX_VOID) = default;
-    virtual ~CTransferHelper(AX_VOID) = default;
+    TransferHelper(AX_VOID) = default;
+    virtual ~TransferHelper(AX_VOID) = default;
 
     AX_BOOL Init(AX_S32 nDevID, AX_U32 nMaxHstVideoCount, AX_U32 nMaxDevVideoCount);
     AX_BOOL DeInit(AX_VOID);
@@ -72,3 +63,5 @@ protected:
     std::mutex m_mtxObs;
     std::map<AX_VDEC_GRP, std::list<IStreamObserver *>> m_mapObs;
 };
+
+#endif // _AX650N_AIBOX_COMPONENT_TRANSFER_TRANSFERHELPER_H_

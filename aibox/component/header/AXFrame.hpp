@@ -17,7 +17,7 @@
 #include <fstream>
 #include <mutex>
 #include <string>
-#include "AppLogApi.h"
+#include "app_log_api.h"
 #if defined(__RECORD_VB_TIMESTAMP__)
 #include "TimestampHelper.hpp"
 #endif

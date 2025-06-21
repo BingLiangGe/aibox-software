@@ -6,23 +6,23 @@
 
 #include "IObserver.h"
 #include "dispatcher.hpp"
-#include "IStreamHandler.hpp"
+#include "istream_handler.hpp"
 #include "transfer_helper.hpp"
-#include "AxVideoDecoder.hpp"
-#include "AxclVideoDecoder.hpp"
-#include "AxclIvps.hpp"
-#include "Vo.hpp"
+#include "ax_video_decoder.hpp"
+#include "axcl_video_decoder.hpp"
+#include "axcl_ivps.hpp"
+#include "video_output.hpp"
 #include "detector.hpp"
 #include "detect_observer.hpp"
-#include "CaptureObserver.hpp"
+#include "capture_observer.hpp"
 
 #include <memory>
 #include <string>
 #include <vector>
 
-class CAppBuilder final {
+class AppBuilder final {
 public:
-    CAppBuilder(AX_VOID) noexcept = default;
+    AppBuilder(AX_VOID) noexcept = default;
 
     AX_BOOL Start(const std::string &strJson);
     AX_BOOL Stop(AX_VOID);
@@ -33,8 +33,8 @@ protected:
     AX_BOOL Init(const std::string &strJson);
     AX_BOOL DeInit(AX_VOID);
 
-    AX_BOOL InitHost(CAppConfig *pConfig);
-    AX_BOOL InitDevice(CAppConfig *pConfig);
+    AX_BOOL InitHost(AppConfig *pConfig);
+    AX_BOOL InitDevice(AppConfig *pConfig);
 
     AX_BOOL InitStreamer(const STREAM_CONFIG_T& streamConfig);
 
@@ -61,24 +61,24 @@ protected:
     AX_BOOL m_bEnableDetect{AX_FALSE};
     AX_BOOL m_bEnableCapture{AX_FALSE};
 
-    CAppSystem m_sys;
+    AppSystem m_sys;
     std::vector<IStreamerHandlerPtr> m_arrStreamer;
 
     /* host */
-    std::unique_ptr<CAxVideoDecoder> m_vdecHost;
-    std::shared_ptr<CVo> m_disp;
-    std::unique_ptr<CTransferHelper> m_transHelper;
-    std::vector<std::unique_ptr<CDispatcher>> m_arrDispatcher;
+    std::unique_ptr<AxVideoDecoder> m_vdecHost;
+    std::shared_ptr<VideoOutput> m_disp;
+    std::unique_ptr<TransferHelper> m_transHelper;
+    std::vector<std::unique_ptr<Dispatcher>> m_arrDispatcher;
     IObserverUniquePtr m_dispObserver;
     std::vector<IObserverUniquePtr> m_arrDispatchObserver;
 
     /* device */
-    std::unique_ptr<CAxclVideoDecoder> m_vdecDevice;
-    std::unique_ptr<CDetector> m_detector;
-    std::unique_ptr<CCapture> m_capture;
+    std::unique_ptr<AxclVideoDecoder> m_vdecDevice;
+    std::unique_ptr<Detector> m_detector;
+    std::unique_ptr<Capture> m_capture;
     IObserverUniquePtr m_detectorObserver;
     IObserverUniquePtr m_captureObserver;
-    std::vector<CIVPS*> m_vecIvps;
+    std::vector<AxclIVPS*> m_vecIvps;
 };
 
 #endif // _AX650N_AIBOX_APP_BUILDER_H_

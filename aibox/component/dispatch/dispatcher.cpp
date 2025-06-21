@@ -1,24 +1,15 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#include "dispatcher.hpp"
+
+#include "app_log.hpp"
+#include "elapsed_timer.hpp"
+#include "ax_ivps_api.h"
 
 #include <string.h>
-
-#include "dispatcher.hpp"
-#include "AppLog.hpp"
-#include "ElapsedTimer.hpp"
-#include "ax_ivps_api.h"
 
 #define DISPATCHER "dispatcher"
 using namespace std;
 
-AX_VOID CDispatcher::DispatchThread(AX_VOID* pArg) {
+AX_VOID Dispatcher::DispatchThread(AX_VOID* pArg) {
     LOG_M_D(DISPATCHER, "%s: +++", __func__);
 
     CAXFrame axFrame;
@@ -26,7 +17,7 @@ AX_VOID CDispatcher::DispatchThread(AX_VOID* pArg) {
     while (m_DispatchThread.IsRunning()) {
         if (m_qFrame.Pop(axFrame, -1)) {
 #ifndef __HOST_DEBUG__
-            if (CDetectResult::GetInstance()->Get(axFrame.nGrp, axFrame.stFrame.stVFrame.stVFrame.u64SeqNum, fhvp) || fhvp.nCount > 0) {
+            if (DetectResult::GetInstance()->Get(axFrame.nGrp, axFrame.stFrame.stVFrame.stVFrame.u64SeqNum, fhvp) || fhvp.nCount > 0) {
                 /* CPU draw rectange, needs virtual address */
                 if (0 == axFrame.stFrame.stVFrame.stVFrame.u64VirAddr[0]) {
                     axFrame.stFrame.stVFrame.stVFrame.u64VirAddr[0] = (AX_U64)AX_POOL_GetBlockVirAddr(axFrame.stFrame.stVFrame.stVFrame.u32BlkId[0]);
@@ -52,7 +43,7 @@ AX_VOID CDispatcher::DispatchThread(AX_VOID* pArg) {
     LOG_M_D(DISPATCHER, "%s: ---", __func__);
 }
 
-AX_BOOL CDispatcher::Init(const DISPATCH_ATTR_T& stAttr) {
+AX_BOOL Dispatcher::Init(const DISPATCH_ATTR_T& stAttr) {
     LOG_M_D(DISPATCHER, "%s: +++", __func__);
 
 #ifdef DRAW_FHVP_LABEL
@@ -73,7 +64,7 @@ AX_BOOL CDispatcher::Init(const DISPATCH_ATTR_T& stAttr) {
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::DeInit(AX_VOID) {
+AX_BOOL Dispatcher::DeInit(AX_VOID) {
     LOG_M_D(DISPATCHER, "%s: +++", __func__);
 
     if (m_DispatchThread.IsRunning()) {
@@ -86,7 +77,7 @@ AX_BOOL CDispatcher::DeInit(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::Start(AX_VOID) {
+AX_BOOL Dispatcher::Start(AX_VOID) {
     LOG_M_D(DISPATCHER, "%s: +++", __func__);
 
     AX_CHAR szName[32];
@@ -100,7 +91,7 @@ AX_BOOL CDispatcher::Start(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::Stop(AX_VOID) {
+AX_BOOL Dispatcher::Stop(AX_VOID) {
     LOG_M_D(DISPATCHER, "%s: +++", __func__);
 
     m_DispatchThread.Stop();
@@ -113,12 +104,12 @@ AX_BOOL CDispatcher::Stop(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::Clear(AX_VOID) {
+AX_BOOL Dispatcher::Clear(AX_VOID) {
     ClearQueue();
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::RegObserver(IObserver* pObs) {
+AX_BOOL Dispatcher::RegObserver(IObserver* pObs) {
     if (!pObs) {
         LOG_M_E(DISPATCHER, "%s observer is nil", __func__);
         return AX_FALSE;
@@ -137,7 +128,7 @@ AX_BOOL CDispatcher::RegObserver(IObserver* pObs) {
     return AX_TRUE;
 }
 
-AX_BOOL CDispatcher::UnRegObserver(IObserver* pObs) {
+AX_BOOL Dispatcher::UnRegObserver(IObserver* pObs) {
     if (!pObs) {
         LOG_M_E(DISPATCHER, "%s observer is nil", __func__);
         return AX_FALSE;
@@ -155,7 +146,7 @@ AX_BOOL CDispatcher::UnRegObserver(IObserver* pObs) {
     return AX_FALSE;
 }
 
-AX_BOOL CDispatcher::SendFrame(const CAXFrame& axFrame) {
+AX_BOOL Dispatcher::SendFrame(const CAXFrame& axFrame) {
     axFrame.IncRef();
     if (!m_qFrame.Push(axFrame)) {
         LOG_M_E(DISPATCHER, "%s: push frame %lld, pts %lld, phy 0x%llx to queue fail", __func__, axFrame.stFrame.stVFrame.stVFrame.u64SeqNum,
@@ -169,7 +160,7 @@ AX_BOOL CDispatcher::SendFrame(const CAXFrame& axFrame) {
     return AX_TRUE;
 }
 
-AX_VOID CDispatcher::ClearQueue(AX_VOID) {
+AX_VOID Dispatcher::ClearQueue(AX_VOID) {
     AX_U32 nCount = m_qFrame.GetCount();
     if (nCount > 0) {
         CAXFrame axFrame;
@@ -181,7 +172,7 @@ AX_VOID CDispatcher::ClearQueue(AX_VOID) {
     }
 }
 
-AX_VOID CDispatcher::DrawBox(const CAXFrame& axFrame, const DETECT_RESULT_T& fhvp) {
+AX_VOID Dispatcher::DrawBox(const CAXFrame& axFrame, const DETECT_RESULT_T& fhvp) {
     AX_IVPS_RGN_CANVAS_INFO_T canvas;
     memset(&canvas, 0, sizeof(canvas));
     canvas.nPhyAddr = axFrame.stFrame.stVFrame.stVFrame.u64PhyAddr[0];
@@ -205,7 +196,7 @@ AX_VOID CDispatcher::DrawBox(const CAXFrame& axFrame, const DETECT_RESULT_T& fhv
     gdi.bAbsCoo = AX_TRUE;
 
 #ifdef DRAW_FHVP_LABEL
-    CYuvHandler yuv((const AX_U8*)canvas.pVirAddr, canvas.nW, canvas.nH, canvas.eFormat, canvas.nStride, AX_FALSE);
+    YuvHandler yuv((const AX_U8*)canvas.pVirAddr, canvas.nW, canvas.nH, canvas.eFormat, canvas.nStride, AX_FALSE);
     AX_U32 arrCount[DETECT_TYPE_BUTT] = {0};
 #endif
 
@@ -269,7 +260,7 @@ AX_VOID CDispatcher::DrawBox(const CAXFrame& axFrame, const DETECT_RESULT_T& fhv
             continue;
         }
 #else
-        yuv.DrawRect(rc.nX, rc.nY, rc.nW, rc.nH, CYuvHandler::YUV_WHITE);
+        yuv.DrawRect(rc.nX, rc.nY, rc.nW, rc.nH, YuvHandler::YUV_WHITE);
 #endif
         // PRINT_ELAPSED_USEC("cpu draw rect");
     }
@@ -282,7 +273,7 @@ AX_VOID CDispatcher::DrawBox(const CAXFrame& axFrame, const DETECT_RESULT_T& fhv
 #endif
 }
 
-AX_VOID CDispatcher::GenSimulateResult(DETECT_RESULT_T& tResult) {
+AX_VOID Dispatcher::GenSimulateResult(DETECT_RESULT_T& tResult) {
     static AX_U32 s_nSeq = 0;
     static AX_U32 s_nResultCount = 1;
 

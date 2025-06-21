@@ -1,29 +1,20 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
-
 #include "transfer_helper.hpp"
-#include <string.h>
-#include <list>
 
-#include "AppLog.hpp"
-#include "ElapsedTimer.hpp"
+#include "app_log.hpp"
+#include "elapsed_timer.hpp"
 #include "IObserver.h"
-#include "IStreamHandler.hpp"
+#include "istream_handler.hpp"
 #include "detect_result.hpp"
 
 #include "axcl_rt_context.h"
 
+#include <string.h>
+#include <list>
+
 #define TAG "TRANSFER"
 using namespace std;
 
-AX_VOID CTransferHelper::SendStreamThread(AX_VOID* pArg) {
+AX_VOID TransferHelper::SendStreamThread(AX_VOID* pArg) {
     axclrtContext context;
     if (axclError ret = axclrtCreateContext(&context, m_nDevID); AXCL_SUCC != ret) {
         return;
@@ -39,9 +30,9 @@ AX_VOID CTransferHelper::SendStreamThread(AX_VOID* pArg) {
     CAXThread* pThread = m_vecThreadSendStream[vdGrp];
 
     while (pThread->IsRunning()) {
-        CAXRingElement* pData = tSendData.pRingBuffer->Get();
+        AXRingElement* pData = tSendData.pRingBuffer->Get();
         if (!pData) {
-            CElapsedTimer::GetInstance()->mSleep(1);
+            ElapsedTimer::GetInstance()->mSleep(1);
             continue;
         }
 
@@ -55,7 +46,7 @@ AX_VOID CTransferHelper::SendStreamThread(AX_VOID* pArg) {
             }
         }
 
-        // CElapsedTimer::GetInstance()->mSleep(1);
+        // ElapsedTimer::GetInstance()->mSleep(1);
         tSendData.pRingBuffer->Pop();
     }
 
@@ -63,7 +54,7 @@ AX_VOID CTransferHelper::SendStreamThread(AX_VOID* pArg) {
     LOG_MM_C(TAG, "[%d][%d] ---", vdGrp, nCookie);
 }
 
-AX_BOOL CTransferHelper::Init(AX_S32 nDevID, AX_U32 nMaxHstVideoCount, AX_U32 nMaxDevVideoCount) {
+AX_BOOL TransferHelper::Init(AX_S32 nDevID, AX_U32 nMaxHstVideoCount, AX_U32 nMaxDevVideoCount) {
     LOG_MM_C(TAG, "+++");
 
     m_nDevID = nDevID;
@@ -74,7 +65,7 @@ AX_BOOL CTransferHelper::Init(AX_S32 nDevID, AX_U32 nMaxHstVideoCount, AX_U32 nM
     m_vecSendStream.resize(nVideoCount);
     for (AX_U8 i = 0; i < nVideoCount; i++) {
         TRANSFER_SEND_DATA_T& tData = m_vecSendStream[i];
-        tData.pRingBuffer = new CAXRingBuffer(600 * 1024, 20);
+        tData.pRingBuffer = new AXRingBuffer(600 * 1024, 20);
     }
 
     for (AX_U8 i = 0; i < nVideoCount; i++) {
@@ -86,7 +77,7 @@ AX_BOOL CTransferHelper::Init(AX_S32 nDevID, AX_U32 nMaxHstVideoCount, AX_U32 nM
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::DeInit(AX_VOID) {
+AX_BOOL TransferHelper::DeInit(AX_VOID) {
     LOG_MM_C(TAG, "+++");
 
     for (auto& m : m_vecThreadSendStream) {
@@ -104,7 +95,7 @@ AX_BOOL CTransferHelper::DeInit(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::Start(AX_VOID) {
+AX_BOOL TransferHelper::Start(AX_VOID) {
     LOG_MM_C(TAG, "+++");
 
     for (AX_U8 i = 0; i < m_nMaxHstVideoCount; i++) {
@@ -118,7 +109,7 @@ AX_BOOL CTransferHelper::Start(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::Stop(AX_VOID) {
+AX_BOOL TransferHelper::Stop(AX_VOID) {
     LOG_MM_C(TAG, "+++");
 
     for (auto& m : m_vecThreadSendStream) {
@@ -134,8 +125,8 @@ AX_BOOL CTransferHelper::Stop(AX_VOID) {
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::OnRecvVideoData(AX_S32 nChannel, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) {
-    CAXRingElement ele((AX_U8*)pData, nLen, nPTS, AX_TRUE);
+AX_BOOL TransferHelper::OnRecvVideoData(AX_S32 nChannel, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) {
+    AXRingElement ele((AX_U8*)pData, nLen, nPTS, AX_TRUE);
 
     if (!m_vecSendStream[nChannel].pRingBuffer->Put(ele)) {
         LOG_M_D(TAG, "[%d] Put video data(len=%d) into ringbuf full", nChannel, nLen);
@@ -147,17 +138,17 @@ AX_BOOL CTransferHelper::OnRecvVideoData(AX_S32 nChannel, const AX_U8* pData, AX
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::OnRecvAudioData(AX_S32 nChannel, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) {
+AX_BOOL TransferHelper::OnRecvAudioData(AX_S32 nChannel, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) {
     return AX_TRUE;
 }
 
-AX_VOID CTransferHelper::ClearBuf(AX_VOID) {
+AX_VOID TransferHelper::ClearBuf(AX_VOID) {
     for (auto& m: m_vecSendStream) {
         m.pRingBuffer->Clear();
     }
 }
 
-AX_BOOL CTransferHelper::RegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs) {
+AX_BOOL TransferHelper::RegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs) {
     if (!pObs) {
         LOG_M_E(TAG, "%s observer is nil", __func__);
         return AX_FALSE;
@@ -191,7 +182,7 @@ AX_BOOL CTransferHelper::RegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs) {
     return AX_TRUE;
 }
 
-AX_BOOL CTransferHelper::UnRegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs) {
+AX_BOOL TransferHelper::UnRegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs) {
     if (!pObs) {
         LOG_M_E(TAG, "%s observer is nil", __func__);
         return AX_FALSE;
@@ -220,7 +211,7 @@ AX_BOOL CTransferHelper::UnRegObserver(AX_VDEC_GRP vdGrp, IStreamObserver* pObs)
     return AX_FALSE;
 }
 
-AX_BOOL CTransferHelper::UnRegAllObservers(AX_VOID) {
+AX_BOOL TransferHelper::UnRegAllObservers(AX_VOID) {
     std::lock_guard<std::mutex> lck(m_mtxObs);
     m_mapObs.clear();
     return AX_TRUE;

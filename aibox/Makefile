@@ -46,16 +46,18 @@ SRCCPPS                   := $(wildcard $(SRC_PATH)/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/dispatch/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/ivps/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/log/*.cpp) \
-                             $(wildcard $(SRC_PATH)/component/pool/AXPoolManager.cpp) \
+                             $(wildcard $(SRC_PATH)/component/pool/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/rtsp/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/stage/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/transfer/*.cpp) \
-                             $(wildcard $(SRC_PATH)/component/utils/ElapsedTimer.cpp) \
-                             $(wildcard $(SRC_PATH)/component/utils/FramerateCtrlHelper.cpp) \
-                             $(wildcard $(SRC_PATH)/component/utils/OptionHelper.cpp) \
-                             $(wildcard $(SRC_PATH)/component/utils/PrintHelper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/elapsed_timer.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/framerate_ctrl_helper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/option_helper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/ping4.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/print_helper.cpp) \
+                             $(wildcard $(SRC_PATH)/component/utils/sps_parser.cpp) \
                              $(wildcard $(SRC_PATH)/component/vdec/*.cpp) \
-                             $(wildcard $(SRC_PATH)/component/vdec/stream/FileStreamer.cpp) \
+                             $(wildcard $(SRC_PATH)/component/vdec/stream/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/venc/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/vo/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/yuv/*.cpp)
@@ -106,7 +108,7 @@ TARGET                    := $(TARGET_OUT_PATH)/$(MOD_NAME)
 # build flags
 CPPFLAGS                  := --std=c++17
 CFLAGS                    += -DAIBOX_BUILD_VERSION=\"$(SDK_VERSION)\"
-CFLAGS                    += -D__RTSP_UNSUPPORT__
+# CFLAGS                    += -D__RTSP_UNSUPPORT__
 
 # Independant debug
 # CFLAGS                    += -D__HOST_DEBUG__

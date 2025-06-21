@@ -1,23 +1,14 @@
-/**************************************************************************************************
- *
- * Copyright (c) 2019-2024 Axera Semiconductor Co., Ltd. All Rights Reserved.
- *
- * This source file is the property of Axera Semiconductor Co., Ltd. and
- * may not be copied or distributed in any isomorphic form without the prior
- * written consent of Axera Semiconductor Co., Ltd.
- *
- **************************************************************************************************/
+#ifndef _AX650N_AIBOX_COMPONENT_DETECT_DETECTRESULT_H_
+#define _AX650N_AIBOX_COMPONENT_DETECT_DETECTRESULT_H_
 
-#pragma once
+#include "ax_singleton.h"
+#include "app_log_api.h"
+#include "axcl_skel_type.h"
 
 #include <string.h>
 #include <map>
 #include <mutex>
 #include <queue>
-
-#include "AXSingleton.h"
-#include "AppLogApi.h"
-#include "axcl_skel_type.h"
 
 #define MAX_DETECT_RESULT_COUNT (64)
 
@@ -55,8 +46,8 @@ typedef struct DETECT_RESULT_S {
  * @brief
  *
  */
-class CDetectResult : public CAXSingleton<CDetectResult> {
-    friend class CAXSingleton<CDetectResult>;
+class DetectResult : public AXSingleton<DetectResult> {
+    friend class AXSingleton<DetectResult>;
 
 public:
     AX_BOOL Push(AX_S32 nGrp, const DETECT_RESULT_T& fhvp) {
@@ -118,11 +109,13 @@ public:
     }
 
 protected:
-    CDetectResult(AX_VOID) noexcept = default;
-    virtual ~CDetectResult(AX_VOID) = default;
+    DetectResult(AX_VOID) noexcept = default;
+    virtual ~DetectResult(AX_VOID) = default;
 
 private:
     std::mutex m_mtx;
     std::map<AX_S32, std::queue<DETECT_RESULT_T>> m_mapRlts;
     AX_U64 m_arrCount[DETECT_TYPE_BUTT] = {0};
 };
+
+#endif // _AX650N_AIBOX_COMPONENT_DETECT_DETECTRESULT_H_

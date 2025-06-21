@@ -1,0 +1,87 @@
+#ifndef _AX650N_AIBOX_COMPONENT_RTSP_AXRTSPSERVER_H_
+#define _AX650N_AIBOX_COMPONENT_RTSP_AXRTSPSERVER_H_
+
+#include "ax_live_server_media_session.h"
+
+#include "ax_singleton.h"
+#include "BasicUsageEnvironment.hh"
+#include "IModule.h"
+#include "liveMedia.hh"
+
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+
+#define MAX_RTSP_CHANNEL_NUM (32)
+
+typedef enum axRTSP_SESS_MEDIA_TYPE_E {
+    RTSP_SESS_MEDIA_VIDEO,
+    RTSP_SESS_MEDIA_AUDIO,
+    RTSP_SESS_MEDIA_BUTT
+} RTSP_SESS_MEDIA_TYPE_E;
+
+typedef struct axRTSP_SESS_ATTR {
+    AX_U32 nChannel;
+    struct rstp_video_sess_attr {
+        AX_BOOL bEnable;
+        AX_PAYLOAD_TYPE_E ePt;
+        AX_U32 nMaxFrmSize;
+        AX_U32 nBitRate;  // kpbs
+    } stVideoAttr;
+    struct rstp_audio_sess_attr {
+        AX_BOOL bEnable;
+        AX_PAYLOAD_TYPE_E ePt;
+        AX_U32 nMaxFrmSize;
+        AX_U32 nBitRate;  // kpbs
+        AX_U32 nSampleRate;
+        AX_S32 nAOT; // audio object type
+        AX_U8 nChnCnt;
+    } stAudioAttr;
+
+    axRTSP_SESS_ATTR() {
+        memset(this, 0x00, sizeof(axRTSP_SESS_ATTR));
+    }
+} RTSP_SESS_ATTR_T;
+
+using namespace std;
+class AXRtspServer : public AXSingleton<AXRtspServer>, public IModule {
+    friend class AXSingleton<AXRtspServer>;
+
+public:
+    virtual AX_BOOL Init() override;
+    virtual AX_BOOL DeInit() override;
+    virtual AX_BOOL Start() override;
+    virtual AX_BOOL Stop() override;
+
+    AX_BOOL SendNalu(AX_U32 nChannel, AX_VOID* pData, AX_U32 nLen, AX_U64 nPTS, AX_BOOL bIFrame = AX_FALSE);
+    AX_BOOL SendAudio(AX_U32 nChannel, AX_VOID* pData, AX_U32 nLen, AX_U64 nPTS);
+    AX_BOOL AddSessionAttr(AX_U32 nChannel, const RTSP_SESS_ATTR_T &stSessAttr);
+    AX_BOOL UpdateSessionAttr(AX_U32 nChannel, const RTSP_SESS_ATTR_T &stSessAttr);
+    AX_VOID RestartSessions(AX_VOID);
+
+private:
+    AXRtspServer(AX_VOID) = default;
+    virtual ~AXRtspServer(AX_VOID) = default;
+
+    AX_VOID RtspServerThreadFunc();
+    /* Called must be in rtsp thread */
+    AX_VOID ReleaseRtspResource();
+    AX_VOID DoRestartSessions(AX_VOID);
+
+private:
+    vector<RTSP_SESS_ATTR_T> m_vecMediaSessionAttr;
+    /* Valid media session during progress may be not continously, based on VENC's channel id */
+    AXLiveServerMediaSession* m_pMediaSession[MAX_RTSP_CHANNEL_NUM][RTSP_SESS_MEDIA_BUTT]{nullptr};
+    UsageEnvironment* m_pUEnv{nullptr};
+    RTSPServer* m_rtspServer{nullptr};
+    AX_CHAR m_chStopEventLoop{0};
+
+    thread* m_pServerThread{nullptr};
+    AX_BOOL m_bServerThreadWorking{AX_FALSE};
+
+    std::mutex m_mtxSessions;
+    std::condition_variable m_cvSessions;
+    AX_BOOL m_bNeedRestartSessions{AX_FALSE};
+};
+
+#endif // _AX650N_AIBOX_COMPONENT_RTSP_AXRTSPSERVER_H_
