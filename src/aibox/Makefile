@@ -1,6 +1,6 @@
 CUR_PATH                  := $(shell pwd)
 SRC_PATH                  := $(CUR_PATH)
-HOME_PATH                 := $(abspath $(CUR_PATH)/..)
+HOME_PATH                 := $(abspath $(CUR_PATH)/../..)
 
 include $(HOME_PATH)/build/config.mak
 
@@ -8,22 +8,16 @@ THIRD_PARTY_PATH          := $(HOME_PATH)/third_party
 
 AX_INC_PATH               := $(THIRD_PARTY_PATH)/ax/$(ARCH)/include
 AX_LIB_PATH               := $(THIRD_PARTY_PATH)/ax/$(ARCH)/lib
-
 AXCL_INC_PATH             := $(THIRD_PARTY_PATH)/axcl/$(ARCH)/include
 AXCL_LIB_PATH             := $(THIRD_PARTY_PATH)/axcl/$(ARCH)/lib
-
 FFMPEG_INC_PATH           := $(THIRD_PARTY_PATH)/ffmpeg/$(ARCH)/include
 FFMPEG_LIB_PATH           := $(THIRD_PARTY_PATH)/ffmpeg/$(ARCH)/lib
-
 EXIF_INC_PATH             := $(THIRD_PARTY_PATH)/libexif/$(ARCH)/include
 EXIF_LIB_PATH             := $(THIRD_PARTY_PATH)/libexif/$(ARCH)/lib
-
 LIVEMEDIA_INC_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/include
 LIVEMEDIA_LIB_PATH        := $(THIRD_PARTY_PATH)/live/$(ARCH)/lib
-
 OPENSSL_INC_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/include
 OPENSSL_LIB_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/lib
-
 DRM_INC_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/include
 DRM_LIB_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/lib
 

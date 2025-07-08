@@ -33,12 +33,12 @@ typedef struct VO_LOGO_INFO_S {
 } VO_LOGO_INFO_T;
 
 typedef struct VO_ATTR_S {
-    VO_DEV voDev;
-    AX_VO_MODE_E enMode;
+    VO_DEV voDev; /* [IN ] 0: HDMI0  1: HDMI1 */
+    AX_VO_MODE_E enMode; /* [IN ] vo mode, online or offline, default: AX_VO_MODE_OFFLINE*/
     VO_LAYER voLayer;
     VO_LAYER fbLayer;
-    AX_VO_INTF_TYPE_E enIntfType;
-    AX_VO_INTF_SYNC_E enIntfSync;
+    AX_VO_INTF_TYPE_E enIntfType; /* [IN ] default: AX_VO_INTF_HDMI */
+    AX_VO_INTF_SYNC_E enIntfSync; /* [IN ] default: AX_VO_OUTPUT_1080P60 */
     AX_U32 nW;
     AX_U32 nH;
     AX_U32 nHz;
