@@ -21,11 +21,11 @@ OPENSSL_LIB_PATH          := $(THIRD_PARTY_PATH)/openssl/$(ARCH)/lib
 DRM_INC_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/include
 DRM_LIB_PATH              := $(THIRD_PARTY_PATH)/drm/$(ARCH)/lib
 
-OUT_PATH                  := $(AIBOX_OUT_PATH)
-OBJ_OUT_PATH              := $(AIBOX_PRJ_OUT_PATH)/objs
-SRC_RELATIVE_PATH         := $(subst $(AIBOX_HOME_PATH)/,,$(SRC_PATH))
+OUT_PATH                  := $(OUT_PATH)
+OBJ_OUT_PATH              := $(PRJ_OUT_PATH)/objs
+SRC_RELATIVE_PATH         := $(subst $(HOME_PATH)/,,$(SRC_PATH))
 TARGET_OUT_PATH           := $(OBJ_OUT_PATH)/$(SRC_RELATIVE_PATH)
-DEMO_BIN_PATH             := $(AIBOX_HOME_PATH)/aibox/bin
+AIBOX_BIN_PATH            := $(HOME_PATH)/src/aibox/bin
 
 # output
 MOD_NAME                  := aibox
@@ -56,39 +56,38 @@ SRCCPPS                   := $(wildcard $(SRC_PATH)/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/vo/*.cpp) \
                              $(wildcard $(SRC_PATH)/component/yuv/*.cpp)
 
-SRCCPPS                   += $(AIBOX_HOME_PATH)/toolkit/elapser.cpp
+SRCCPPS                   += $(HOME_PATH)/src/toolkit/elapser.cpp
 
-SRCS                      += $(AIBOX_HOME_PATH)/toolkit/axcl_fifo.c
+SRCS                      += $(HOME_PATH)/src/toolkit/axcl_fifo.c
 
 CINCLUDE                  := -I$(SRC_PATH) \
                              -I$(AX_INC_PATH) \
                              -I$(AXCL_INC_PATH) \
-                             -I$(AIBOX_HOME_PATH)/sample \
-                             -I$(AIBOX_HOME_PATH)/toolkit \
+                             -I$(HOME_PATH)/src/toolkit \
                              -I$(FFMPEG_INC_PATH) \
-                             -I$(AIBOX_HOME_PATH)/third_party/cmdline/include \
-                             -I$(AIBOX_HOME_PATH)/third_party/openssl/$(ARCH)/include \
-                             -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/BasicUsageEnvironment \
-                             -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/groupsock \
-                             -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/liveMedia \
-                             -I$(AIBOX_HOME_PATH)/third_party/live/$(ARCH)/include/UsageEnvironment \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/capture \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/config/ini \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/detect \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/dispatch \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/header \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/ivps \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/log \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/pool \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/rtsp \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/stage \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/transfer \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/utils \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/vdec \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/vdec/stream \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/venc \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/vo \
-                             -I$(AIBOX_HOME_PATH)/aibox/component/yuv
+                             -I$(HOME_PATH)/third_party/cmdline/include \
+                             -I$(HOME_PATH)/third_party/openssl/$(ARCH)/include \
+                             -I$(HOME_PATH)/third_party/live/$(ARCH)/include/BasicUsageEnvironment \
+                             -I$(HOME_PATH)/third_party/live/$(ARCH)/include/groupsock \
+                             -I$(HOME_PATH)/third_party/live/$(ARCH)/include/liveMedia \
+                             -I$(HOME_PATH)/third_party/live/$(ARCH)/include/UsageEnvironment \
+                             -I$(HOME_PATH)/src/aibox/component/capture \
+                             -I$(HOME_PATH)/src/aibox/component/config/ini \
+                             -I$(HOME_PATH)/src/aibox/component/detect \
+                             -I$(HOME_PATH)/src/aibox/component/dispatch \
+                             -I$(HOME_PATH)/src/aibox/component/header \
+                             -I$(HOME_PATH)/src/aibox/component/ivps \
+                             -I$(HOME_PATH)/src/aibox/component/log \
+                             -I$(HOME_PATH)/src/aibox/component/pool \
+                             -I$(HOME_PATH)/src/aibox/component/rtsp \
+                             -I$(HOME_PATH)/src/aibox/component/stage \
+                             -I$(HOME_PATH)/src/aibox/component/transfer \
+                             -I$(HOME_PATH)/src/aibox/component/utils \
+                             -I$(HOME_PATH)/src/aibox/component/vdec \
+                             -I$(HOME_PATH)/src/aibox/component/vdec/stream \
+                             -I$(HOME_PATH)/src/aibox/component/venc \
+                             -I$(HOME_PATH)/src/aibox/component/vo \
+                             -I$(HOME_PATH)/src/aibox/component/yuv
 
 OBJS                      := $(SRCS:%.c=$(OUTPUT)/%.o)
 CPPOBJS                   := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -122,10 +121,10 @@ CLIB                      += -L$(EXIF_LIB_PATH) -lexif
 
 # install
 INSTALL_TARGET            := $(TARGET)
-INSTALL_TARGET            += $(DEMO_BIN_PATH)/*
-INSTALL_DIR               := $(MOD_TARGET_PATH)/bin/aibox
+INSTALL_TARGET            += $(AIBOX_BIN_PATH)/*
+INSTALL_DIR               := $(MOD_TARGET_PATH)/aibox
 
 # link
 LINK = $(CC)
 
-include $(AIBOX_BUILD_PATH)/rules.mak
+include $(BUILD_PATH)/rules.mak

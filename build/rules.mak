@@ -1,1 +1,1 @@
-include $(AIBOX_BUILD_PATH)/projects/$(NAME)_$(OS)_$(HOST)_rules.mak
+include $(BUILD_PATH)/projects/$(OS)_$(HOST)_rules.mak

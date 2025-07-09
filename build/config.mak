@@ -1,17 +1,14 @@
-NAME 				:= aibox
 OS                  := linux
 
 MKFILE_PATH         := $(abspath $(lastword $(MAKEFILE_LIST)))
-AIBOX_HOME_PATH      := $(abspath $(dir $(MKFILE_PATH))..)
-AIBOX_BUILD_PATH     := $(AIBOX_HOME_PATH)/build
-
+HOME_PATH           := $(abspath $(dir $(MKFILE_PATH))..)
+BUILD_PATH          := $(HOME_PATH)/build
 
 HOST                := arm64
-include $(AIBOX_BUILD_PATH)/projects/$(NAME)_$(OS)_$(HOST)_config.mak
+include $(BUILD_PATH)/projects/$(OS)_$(HOST)_config.mak
 
-AIBOX_PRJ_OUT_PATH  := $(AIBOX_BUILD_PATH)/out/$(NAME)_$(OS)_$(HOST)
-AIBOX_OUT_PATH      := $(AIBOX_HOME_PATH)/out/$(NAME)_$(OS)_$(HOST)
-MOD_TARGET_PATH     := $(AIBOX_OUT_PATH)
+PRJ_OUT_PATH        := $(BUILD_PATH)/out/$(OS)_$(HOST)
+OUT_PATH            := $(HOME_PATH)/bin/$(OS)_$(HOST)
+MOD_TARGET_PATH     := $(OUT_PATH)
 
-include $(AIBOX_BUILD_PATH)/version.mak
-
+include $(BUILD_PATH)/version.mak
