@@ -49,11 +49,11 @@ ifeq ($(debug), yes)
 #	$(VERB) $(CP) $(CUR_PATH)/build/debug/ainvr $(ROOTFS_TARGET_PATH)/ainvr/
 	$(VERB) $(QT_PATH)/qmake -o Makefile.qt $(SRC_PATH)/ainvr.pro CONFIG+=release
 	$(VERB) $(MAKE) -f Makefile.qt
-#	$(VERB) $(CP) $(CUR_PATH)/build/release/ainvr $(ROOTFS_TARGET_PATH)/ainvr/
+	$(VERB) $(CP) $(CUR_PATH)/build/release/ainvr $(ROOTFS_TARGET_PATH)/ainvr/
 else
 	$(VERB) $(QT_PATH)/qmake -o Makefile.qt $(SRC_PATH)/ainvr.pro CONFIG+=release
 	$(VERB) $(MAKE) -f Makefile.qt
-#	$(VERB) $(CP) $(CUR_PATH)/build/release/ainvr $(ROOTFS_TARGET_PATH)/ainvr/
+	$(VERB) $(CP) $(CUR_PATH)/build/release/ainvr $(ROOTFS_TARGET_PATH)/ainvr/
 endif
 
 

@@ -49,7 +49,6 @@ INCLUDEPATH += $$FRM_SRC_DIR
 INCLUDEPATH += $$CFG_SRC_DIR
 
 # 修复pkg-config命令格式
-QMAKE_CFLAGS = `pkg-config --cflags`
 QMAKE_LFLAGS += -Wl,-rpath-link=$$THIRD_PARTY_PATH/ffmpeg/arm64/lib
 
 equals(ASAN, yes) {
