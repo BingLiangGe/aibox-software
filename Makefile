@@ -1,4 +1,4 @@
-SUBDIRS := src/ainvr
+SUBDIRS := src/aibox src/ainvr
 
 ################################################################################
 #	prepare param

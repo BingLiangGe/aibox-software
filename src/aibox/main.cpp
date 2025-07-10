@@ -55,14 +55,13 @@ int main(int argc, char *argv[]) {
     ignore_sig_pipe();
 
     cmdline::parser a;
-    a.add<std::string>("json", '\0', "axcl.json path", false, "../axcl.json");
+    a.add<std::string>("json", '\0', "axcl.json path", false, "./axcl.json");
     a.parse_check(argc, argv);
     const std::string json = a.get<std::string>("json");
 
     AX_MTRACE_ENTER(AIBOX);
 
     printf("ENTER main\n");
-    //mallopt(M_MMAP_MAX, 0);
     mallopt(M_TRIM_THRESHOLD, 1024*128);
 
     try {

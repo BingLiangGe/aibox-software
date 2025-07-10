@@ -76,7 +76,7 @@ int main(int argc, char *argv[]) {
     cmdline::parser cmd_parser;
     cmd_parser.add<AX_S32>("detectsrc", 't', "0:none 1:ivps-chn1 2:vdec-chn1", false, 2);
     cmd_parser.add<AX_S32>("screentype", 's', "0:primary 1:sencondary", false, 0);
-    cmd_parser.add<AX_S32>("log", 'v', "log level", false, APP_LOG_WARN);
+    cmd_parser.add<AX_S32>("log", 'v', "log level", false, APP_LOG_INFO);
     cmd_parser.add<AX_S32>("testsuite", 'u', "0:disable 1:stability 2:ut", false, 0);
     /* coredump is preprocessed within run.sh */
     cmd_parser.add<AX_S32>("coredump", 'q', "0:disable coredump path config others:enable...", false, 1);

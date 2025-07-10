@@ -320,6 +320,7 @@ DIST          = ../../third_party/qt-5.15.7/mkspecs/features/spec_pre.prf \
 		../../third_party/qt-5.15.7/mkspecs/features/qt_config.prf \
 		../../third_party/qt-5.15.7/mkspecs/aarch64-none-linux-gnu-g++/qmake.conf \
 		../../third_party/qt-5.15.7/mkspecs/features/spec_post.prf \
+		.qmake.stash \
 		../../third_party/qt-5.15.7/mkspecs/features/exclusive_builds.prf \
 		../../third_party/qt-5.15.7/mkspecs/features/toolchain.prf \
 		../../third_party/qt-5.15.7/mkspecs/features/default_pre.prf \
@@ -526,6 +527,7 @@ Makefile.qt: ainvr.pro ../../third_party/qt-5.15.7/mkspecs/aarch64-none-linux-gn
 		../../third_party/qt-5.15.7/mkspecs/features/qt_config.prf \
 		../../third_party/qt-5.15.7/mkspecs/aarch64-none-linux-gnu-g++/qmake.conf \
 		../../third_party/qt-5.15.7/mkspecs/features/spec_post.prf \
+		.qmake.stash \
 		../../third_party/qt-5.15.7/mkspecs/features/exclusive_builds.prf \
 		../../third_party/qt-5.15.7/mkspecs/features/toolchain.prf \
 		../../third_party/qt-5.15.7/mkspecs/features/default_pre.prf \
@@ -630,6 +632,7 @@ Makefile.qt: ainvr.pro ../../third_party/qt-5.15.7/mkspecs/aarch64-none-linux-gn
 ../../third_party/qt-5.15.7/mkspecs/features/qt_config.prf:
 ../../third_party/qt-5.15.7/mkspecs/aarch64-none-linux-gnu-g++/qmake.conf:
 ../../third_party/qt-5.15.7/mkspecs/features/spec_post.prf:
+.qmake.stash:
 ../../third_party/qt-5.15.7/mkspecs/features/exclusive_builds.prf:
 ../../third_party/qt-5.15.7/mkspecs/features/toolchain.prf:
 ../../third_party/qt-5.15.7/mkspecs/features/default_pre.prf:
@@ -10017,6 +10020,12 @@ build/release/.obj/nvrmainwindow.o: gui/ui/nvrmainwindow.cpp gui/ui/nvrmainwindo
 		gui/ui/test_suite/ts_preview.hpp \
 		gui/ui/test_suite/ts_playback.hpp \
 		build/release/.u/ui_nvrmainwindow.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../third_party/qt-5.15.7/include/QtWidgets/QStackedWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstackedwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		frm/AXNVRFramework.h \
 		hal/detector.hpp \
 		../../src/common/header/AXFrame.hpp \
@@ -10212,6 +10221,36 @@ build/release/.obj/PreviewLeftToolbar.o: gui/ui/preview/PreviewLeftToolbar.cpp g
 		../../third_party/qt-5.15.7/include/QtCore/qabstractitemmodel.h \
 		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
 		build/release/.u/ui_PreviewLeftToolbar.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QListView \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlistview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractscrollarea.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qframe.h \
+		../../third_party/qt-5.15.7/include/QtCore/qitemselectionmodel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemdelegate.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyleoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractspinbox.h \
+		../../third_party/qt-5.15.7/include/QtGui/qvalidator.h \
+		../../third_party/qt-5.15.7/include/QtCore/qregularexpression.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyle.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabbar.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qrubberband.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
 		../../third_party/ax/arm64/include/ax_base_type.h \
@@ -10671,13 +10710,28 @@ build/release/.obj/PreviewTopToolbar.o: gui/ui/preview/PreviewTopToolbar.cpp gui
 		../../third_party/ax/arm64/include/ax_base_type.h \
 		gui/ui/global/UiGlobalDef.h \
 		build/release/.u/ui_PreviewTopToolbar.h \
-		../../src/common/log/AppLogApi.h \
-		../../third_party/ax/arm64/include/ax_global_type.h \
-		gui/ui/utils/NoSignals.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtGui/QIcon \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
 		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
 		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
 		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
-		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../src/common/log/AppLogApi.h \
+		../../third_party/ax/arm64/include/ax_global_type.h \
+		gui/ui/utils/NoSignals.h \
 		../../third_party/qt-5.15.7/include/QtCore/QString
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/PreviewTopToolbar.o gui/ui/preview/PreviewTopToolbar.cpp
 
@@ -11060,6 +11114,16 @@ build/release/.obj/PreviewPip.o: gui/ui/preview/PreviewPip.cpp gui/ui/preview/Pr
 		../../third_party/qt-5.15.7/include/QtGui/qtextoption.h \
 		../../third_party/qt-5.15.7/include/QtGui/qpen.h \
 		build/release/.u/ui_PreviewPip.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QStackedWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstackedwidget.h \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
 		hal/detector.hpp \
@@ -11529,6 +11593,15 @@ build/release/.obj/PreviewMain.o: gui/ui/preview/PreviewMain.cpp gui/ui/preview/
 		gui/ui/preview/PreviewTopToolbar.h \
 		../../third_party/qt-5.15.7/include/QtCore/QFuture \
 		build/release/.u/ui_PreviewMain.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		../../third_party/qt-5.15.7/include/QtCore/QDebug \
 		../../third_party/qt-5.15.7/include/QtGui/QShowEvent \
 		../../src/common/log/AppLogApi.h \
@@ -11998,9 +12071,45 @@ build/release/.obj/PlaybackLeftToolbar.o: gui/ui/playback/PlaybackLeftToolbar.cp
 		gui/ui/playback/PlaybackTimeLine.h \
 		../../third_party/qt-5.15.7/include/QtCore/QMap \
 		build/release/.u/ui_PlaybackLeftToolbar.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QCalendarWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qcalendarwidget.h \
+		../../third_party/qt-5.15.7/include/QtCore/qdatetime.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHeaderView \
+		../../third_party/qt-5.15.7/include/QtWidgets/qheaderview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractscrollarea.h \
+		../../third_party/qt-5.15.7/include/QtCore/qabstractitemmodel.h \
+		../../third_party/qt-5.15.7/include/QtCore/qitemselectionmodel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemdelegate.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyleoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractspinbox.h \
+		../../third_party/qt-5.15.7/include/QtGui/qvalidator.h \
+		../../third_party/qt-5.15.7/include/QtCore/qregularexpression.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyle.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabbar.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qrubberband.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../third_party/qt-5.15.7/include/QtWidgets/QTabWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/QTableWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtablewidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtableview.h \
 		../../third_party/qt-5.15.7/include/QtWidgets/QScrollBar \
 		../../third_party/qt-5.15.7/include/QtWidgets/qscrollbar.h \
-		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
 		hal/detector.hpp \
@@ -12194,7 +12303,25 @@ build/release/.obj/PlaybackTopToolbar.o: gui/ui/playback/PlaybackTopToolbar.cpp 
 		../../third_party/qt-5.15.7/include/QtCore/qfiledevice.h \
 		../../third_party/qt-5.15.7/include/QtGui/qvector2d.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
-		build/release/.u/ui_PlaybackTopToolbar.h
+		build/release/.u/ui_PlaybackTopToolbar.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/PlaybackTopToolbar.o gui/ui/playback/PlaybackTopToolbar.cpp
 
 build/release/.obj/PlaybackMain.o: gui/ui/playback/PlaybackMain.cpp gui/ui/playback/PlaybackMain.h \
@@ -12580,6 +12707,15 @@ build/release/.obj/PlaybackMain.o: gui/ui/playback/PlaybackMain.cpp gui/ui/playb
 		gui/ui/playback/PlaybackTimeLine.h \
 		../../third_party/qt-5.15.7/include/QtCore/QMap \
 		build/release/.u/ui_PlaybackMain.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		../../src/common/log/AppLogApi.h \
 		../../third_party/qt-5.15.7/include/QtCore/QDebug \
 		../../third_party/qt-5.15.7/include/QtGui/QShowEvent \
@@ -13037,6 +13173,14 @@ build/release/.obj/PlaybackTimeLine.o: gui/ui/playback/PlaybackTimeLine.cpp gui/
 		../../src/common/header/AXException.hpp \
 		hal/rtspdamon.hpp \
 		build/release/.u/ui_PlaybackTimeLine.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
 		../../third_party/qt-5.15.7/include/QtGui/qpainter.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtextoption.h \
 		../../third_party/qt-5.15.7/include/QtGui/qpen.h \
@@ -13524,6 +13668,19 @@ build/release/.obj/PlaybackCtrl.o: gui/ui/playback/PlaybackCtrl.cpp gui/ui/playb
 		gui/ui/playback/PlaybackTimeLine.h \
 		../../third_party/qt-5.15.7/include/QtCore/QMap \
 		build/release/.u/ui_PlaybackCtrl.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
 		../../src/common/log/AppLogApi.h \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
@@ -14000,6 +14157,15 @@ build/release/.obj/RoundPatrolMain.o: gui/ui/round/RoundPatrolMain.cpp gui/ui/ro
 		../../third_party/qt-5.15.7/include/QtCore/qdeadlinetimer.h \
 		../../third_party/qt-5.15.7/include/QtCore/qelapsedtimer.h \
 		build/release/.u/ui_RoundPatrolMain.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		../../third_party/qt-5.15.7/include/QtCore/QDebug \
 		../../third_party/qt-5.15.7/include/QtGui/QShowEvent \
 		../../third_party/qt-5.15.7/include/QtCore/QString \
@@ -14118,6 +14284,23 @@ build/release/.obj/SettingsLeftToolbar.o: gui/ui/settings/SettingsLeftToolbar.cp
 		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
 		../../third_party/qt-5.15.7/include/QtCore/QModelIndex \
 		build/release/.u/ui_SettingsLeftToolbar.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
 		gui/ui/global/UiGlobalDef.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingsLeftToolbar.o gui/ui/settings/SettingsLeftToolbar.cpp
 
@@ -14225,7 +14408,20 @@ build/release/.obj/SettingsTopToolbar.o: gui/ui/settings/SettingsTopToolbar.cpp 
 		../../third_party/qt-5.15.7/include/QtCore/qfiledevice.h \
 		../../third_party/qt-5.15.7/include/QtGui/qvector2d.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
-		build/release/.u/ui_SettingsTopToolbar.h
+		build/release/.u/ui_SettingsTopToolbar.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingsTopToolbar.o gui/ui/settings/SettingsTopToolbar.cpp
 
 build/release/.obj/SettingsMain.o: gui/ui/settings/SettingsMain.cpp gui/ui/settings/SettingsMain.h \
@@ -14597,6 +14793,29 @@ build/release/.obj/SettingsMain.o: gui/ui/settings/SettingsMain.cpp gui/ui/setti
 		hal/rtspdamon.hpp \
 		gui/ui/settings/SettingPageStorage.h \
 		build/release/.u/ui_SettingsMain.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../third_party/qt-5.15.7/include/QtWidgets/QStackedWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstackedwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qframe.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		gui/ui/global/UiGlobalDef.h \
 		../../src/common/log/AppLogApi.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingsMain.o gui/ui/settings/SettingsMain.cpp
@@ -14950,6 +15169,51 @@ build/release/.obj/DlgDevInfo.o: gui/ui/settings/DlgDevInfo.cpp gui/ui/settings/
 		../../src/common/header/AXException.hpp \
 		hal/rtspdamon.hpp \
 		build/release/.u/ui_DlgDevInfo.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QCheckBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qcheckbox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QComboBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qcombobox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemdelegate.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyleoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractspinbox.h \
+		../../third_party/qt-5.15.7/include/QtGui/qvalidator.h \
+		../../third_party/qt-5.15.7/include/QtCore/qregularexpression.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyle.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabbar.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qrubberband.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qframe.h \
+		../../third_party/qt-5.15.7/include/QtCore/qabstractitemmodel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QDialogButtonBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdialogbuttonbox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGroupBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgroupbox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QLabel \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlabel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QLineEdit \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlineedit.h \
+		../../third_party/qt-5.15.7/include/QtGui/qtextcursor.h \
+		../../third_party/qt-5.15.7/include/QtGui/qtextformat.h \
+		../../third_party/qt-5.15.7/include/QtGui/qpen.h \
+		../../third_party/qt-5.15.7/include/QtGui/qtextoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
 		hal/detector.hpp \
@@ -15154,6 +15418,44 @@ build/release/.obj/SettingPageSystem.o: gui/ui/settings/SettingPageSystem.cpp gu
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
 		gui/ui/settings/SettingPageBase.h \
 		build/release/.u/ui_SettingPageSystem.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QCheckBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qcheckbox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QComboBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qcombobox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemdelegate.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyleoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractspinbox.h \
+		../../third_party/qt-5.15.7/include/QtGui/qvalidator.h \
+		../../third_party/qt-5.15.7/include/QtCore/qregularexpression.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyle.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabbar.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qrubberband.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qframe.h \
+		../../third_party/qt-5.15.7/include/QtCore/qabstractitemmodel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QLabel \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlabel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpinBox \
+		../../third_party/qt-5.15.7/include/QtWidgets/qspinbox.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QTabWidget \
 		frm/AXNVRFrameworkDefine.h \
 		../../third_party/ax/arm64/include/ax_base_type.h \
 		hal/rtspstream.hpp \
@@ -15510,7 +15812,15 @@ build/release/.obj/SettingPageNetwork.o: gui/ui/settings/SettingPageNetwork.cpp 
 		../../third_party/qt-5.15.7/include/QtGui/qvector2d.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
 		gui/ui/settings/SettingPageBase.h \
-		build/release/.u/ui_SettingPageNetwork.h
+		build/release/.u/ui_SettingPageNetwork.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingPageNetwork.o gui/ui/settings/SettingPageNetwork.cpp
 
 build/release/.obj/SettingPageDevList.o: gui/ui/settings/SettingPageDevList.cpp gui/ui/settings/SettingPageDevList.h \
@@ -15877,6 +16187,47 @@ build/release/.obj/SettingPageDevList.o: gui/ui/settings/SettingPageDevList.cpp 
 		../../src/common/header/AXException.hpp \
 		hal/rtspdamon.hpp \
 		build/release/.u/ui_SettingPageDevList.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHBoxLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/QHeaderView \
+		../../third_party/qt-5.15.7/include/QtWidgets/qheaderview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractscrollarea.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qframe.h \
+		../../third_party/qt-5.15.7/include/QtCore/qabstractitemmodel.h \
+		../../third_party/qt-5.15.7/include/QtCore/qitemselectionmodel.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractitemdelegate.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyleoption.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractspinbox.h \
+		../../third_party/qt-5.15.7/include/QtGui/qvalidator.h \
+		../../third_party/qt-5.15.7/include/QtCore/qregularexpression.h \
+		../../third_party/qt-5.15.7/include/QtGui/qicon.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractslider.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qstyle.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabbar.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtabwidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qrubberband.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QPushButton \
+		../../third_party/qt-5.15.7/include/QtWidgets/qpushbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qabstractbutton.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QSpacerItem \
+		../../third_party/qt-5.15.7/include/QtWidgets/QTableWidget \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtablewidget.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qtableview.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QVBoxLayout \
 		gui/ui/global/UiGlobalDef.h \
 		frm/AXNVRFramework.h \
 		../../src/common/utils/AXSingleton.h \
@@ -16071,7 +16422,15 @@ build/release/.obj/SettingPageStorage.o: gui/ui/settings/SettingPageStorage.cpp 
 		../../third_party/qt-5.15.7/include/QtGui/qvector2d.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
 		gui/ui/settings/SettingPageBase.h \
-		build/release/.u/ui_SettingPageStorage.h
+		build/release/.u/ui_SettingPageStorage.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingPageStorage.o gui/ui/settings/SettingPageStorage.cpp
 
 build/release/.obj/SettingPageRoundPatrol.o: gui/ui/settings/SettingPageRoundPatrol.cpp gui/ui/settings/SettingPageRoundPatrol.h \
@@ -16179,7 +16538,20 @@ build/release/.obj/SettingPageRoundPatrol.o: gui/ui/settings/SettingPageRoundPat
 		../../third_party/qt-5.15.7/include/QtGui/qvector2d.h \
 		../../third_party/qt-5.15.7/include/QtGui/qtouchdevice.h \
 		gui/ui/settings/SettingPageBase.h \
-		build/release/.u/ui_SettingPageRoundPatrol.h
+		build/release/.u/ui_SettingPageRoundPatrol.h \
+		../../third_party/qt-5.15.7/include/QtCore/QVariant \
+		../../third_party/qt-5.15.7/include/QtWidgets/QApplication \
+		../../third_party/qt-5.15.7/include/QtWidgets/qapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qcoreapplication.h \
+		../../third_party/qt-5.15.7/include/QtCore/qeventloop.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qdesktopwidget.h \
+		../../third_party/qt-5.15.7/include/QtGui/qguiapplication.h \
+		../../third_party/qt-5.15.7/include/QtGui/qinputmethod.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/QGridLayout \
+		../../third_party/qt-5.15.7/include/QtWidgets/qgridlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayout.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qlayoutitem.h \
+		../../third_party/qt-5.15.7/include/QtWidgets/qboxlayout.h
 	$(CXX) -c $(CXXFLAGS) $(INCPATH) -o build/release/.obj/SettingPageRoundPatrol.o gui/ui/settings/SettingPageRoundPatrol.cpp
 
 build/release/.obj/ts_base.o: gui/ui/test_suite/ts_base.cpp gui/ui/test_suite/ts_base.hpp \

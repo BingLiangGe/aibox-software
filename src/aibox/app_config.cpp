@@ -21,12 +21,12 @@ std::string AppConfig::GetExecPath(AX_VOID) {
 }
 
 AX_BOOL AppConfig::Init(AX_VOID) {
-    std::string strIniPath = GetExecPath() + "axcl_host.conf";
+    std::string strIniPath = GetExecPath() + "host.conf";
     if (!m_IniHost.Load(strIniPath)) {
         return AX_FALSE;
     }
 
-    strIniPath = GetExecPath() + "axcl_device.conf";
+    strIniPath = GetExecPath() + "device.conf";
     if (!m_IniDevice.Load(strIniPath)) {
         return AX_FALSE;
     }
@@ -45,9 +45,9 @@ STREAM_CONFIG_T AppConfig::GetStreamConfig(AX_VOID) {
         sprintf(szKey, "chn%d depth", i);
         conf.nChnDepth[i] = m_IniHost.GetIntValue(SECT, szKey, 8);
     }
-    conf.nDefaultFps = m_IniHost.GetIntValue(SECT, "default fps", 30);
-    conf.nInputMode = m_IniHost.GetIntValue(SECT, "input mode", 0);
     conf.nFrmDelay = m_IniHost.GetIntValue(SECT, "frame delay", 0);
+    conf.nInputMode = m_IniHost.GetIntValue(SECT, "input mode", 0);
+    conf.nDefaultFps = m_IniHost.GetIntValue(SECT, "default fps", 30);
 
     conf.nUserPool = m_IniHost.GetIntValue(SECT, "user pool", 1);
     if (conf.nUserPool > 2) {
@@ -55,16 +55,8 @@ STREAM_CONFIG_T AppConfig::GetStreamConfig(AX_VOID) {
     }
 
     conf.nMaxStreamBufSize = m_IniHost.GetIntValue(SECT, "max stream buf size", 0x200000);
-    AX_U32 nCount = m_IniHost.GetIntValue(SECT, "count", 1);
-    if (nCount > 0) {
-        conf.v.resize(nCount);
-        for (AX_U32 i = 1; i <= nCount; ++i) {
-            AX_CHAR szKey[32];
-            sprintf(szKey, "stream%02d", i);
-            conf.v[i - 1] = m_IniHost.GetStringValue(SECT, szKey, "");
-        }
-    }
 
+    AX_U32 nCount = m_IniHost.GetIntValue(SECT, "count", 1);
     conf.nDecodeGrps = m_IniHost.GetIntValue(SECT, "vdec count", 0);
     if (0 == conf.nDecodeGrps || conf.nDecodeGrps > nCount) {
         conf.nDecodeGrps = nCount;
@@ -78,23 +70,14 @@ DISPVO_CONFIG_T AppConfig::GetDispVoConfig(AX_VOID) {
     const AX_CHAR *SECT = "DISPC";
 
     conf.nDevId = m_IniHost.GetIntValue(SECT, "dev", 0);
-    conf.nHDMI = m_IniHost.GetIntValue(SECT, "HDMI", 10);
+    conf.nHDMI = m_IniHost.GetIntValue(SECT, "HDMI", 8);
     conf.nLayerDepth = m_IniHost.GetIntValue(SECT, "layer depth", 3);
     /* if 0, vo using default tolerance, VO_LAYER_TOLERATION_DEF = 10*1000*1000 */
     conf.nTolerance = m_IniHost.GetIntValue(SECT, "tolerance", 0);
-    conf.bShowLogo = (AX_BOOL)m_IniHost.GetIntValue(SECT, "show logo", 1);
+    conf.bShowLogo = (AX_BOOL)m_IniHost.GetIntValue(SECT, "show logo", 0);
     conf.bShowNoVideo = (AX_BOOL)m_IniHost.GetIntValue(SECT, "show no video", 1);
     conf.strResDirPath = GetExecPath() + "res";
     conf.strBmpPath = conf.strResDirPath + "/font.bmp";
-
-    return conf; /* RVO: optimized by compiler */
-}
-
-DEV_CONFIG_T AppConfig::GetDevConfig(AX_VOID) {
-    DEV_CONFIG_T conf;
-    const AX_CHAR *SECT = "DEVICE";
-
-    conf.nDevID = m_IniDevice.GetIntValue(SECT, "device id", 0);
 
     return conf; /* RVO: optimized by compiler */
 }
@@ -122,16 +105,7 @@ VDEC_CONFIG_T AppConfig::GetVdecConfig(AX_VOID) {
     }
 
     conf.nMaxStreamBufSize = m_IniDevice.GetIntValue(SECT, "max stream buf size", 0x200000);
-    AX_U32 nCount = m_IniDevice.GetIntValue(SECT, "count", 1);
-    if (nCount > 0) {
-        conf.v.resize(nCount);
-        for (AX_U32 i = 1; i <= nCount; ++i) {
-            AX_CHAR szKey[32];
-            sprintf(szKey, "stream%02d", i);
-            conf.v[i - 1] = m_IniDevice.GetStringValue(SECT, szKey, "");
-        }
-    }
-
+    AX_U32 nCount = m_IniDevice.GetIntValue(SECT, "count", 32);
     conf.nDecodeGrps = m_IniDevice.GetIntValue(SECT, "vdec count", 0);
     if (0 == conf.nDecodeGrps || conf.nDecodeGrps > nCount) {
         conf.nDecodeGrps = nCount;
@@ -150,27 +124,6 @@ DETECT_CONFIG_T AppConfig::GetDetectConfig(AX_VOID) {
     conf.nH = m_IniDevice.GetIntValue(SECT, "height", 640);
     conf.nSkipRate = m_IniDevice.GetIntValue(SECT, "skip rate", 1);
     conf.nDepth = m_IniDevice.GetIntValue(SECT, "fifo depth", 1);
-    conf.nChannelNum = m_IniDevice.GetIntValue(SECT, "channel num", 1);
-    conf.nChannelNum = AX_MIN(conf.nChannelNum, 3);
-
-    for (AX_S32 i = 0; i < conf.nChannelNum; ++i) {
-        std::string str = "channel" + std::to_string(i) + " attr";
-
-        vector<AX_S32> vec;
-        m_IniDevice.GetIntValue(SECT, str, vec);
-
-        if (vec.size() == 3) {
-            conf.tChnParam[i].nPPL = vec[0];
-            conf.tChnParam[i].bTrackEnable = (AX_BOOL)vec[1];
-            conf.tChnParam[i].nVNPU = vec[2];
-        } else {
-            conf.tChnParam[i].nPPL = 1;
-            conf.tChnParam[i].bTrackEnable = AX_FALSE;
-            conf.tChnParam[i].nVNPU = 0;
-        }
-    }
-
-    conf.strModelPath = m_IniDevice.GetStringValue(SECT, "model path", "");
 
     return conf; /* RVO: optimized by compiler */
 }

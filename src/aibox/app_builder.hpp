@@ -64,6 +64,8 @@ protected:
     AppSystem m_sys;
     std::vector<IStreamerHandlerPtr> m_arrStreamer;
 
+    axclrtDeviceList device_list_ = {0, {0}};
+
     /* host */
     std::unique_ptr<AxVideoDecoder> m_vdecHost;
     std::shared_ptr<VideoOutput> m_disp;

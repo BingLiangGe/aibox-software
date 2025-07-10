@@ -21,7 +21,6 @@ typedef struct {
     AX_U32 nMaxStreamBufSize;
     AX_U32 nDecodeGrps;
     AX_U32 nFrmDelay;
-    std::vector<std::string> v;
 } STREAM_CONFIG_T;
 
 typedef struct {
@@ -81,11 +80,6 @@ typedef struct {
 } DETECT_CONFIG_T;
 
 typedef struct {
-    AX_S32 nDevID {0};
-    // pending
-} DEV_CONFIG_T;
-
-typedef struct {
     AX_BOOL bEnable {AX_FALSE};
     AX_S32 nSkipFrm {0};
     // pending
@@ -106,9 +100,8 @@ public:
     DISPVO_CONFIG_T GetDispVoConfig(AX_VOID);
 
     /* device */
-    DEV_CONFIG_T     GetDevConfig(AX_VOID);
-    VDEC_CONFIG_T    GetVdecConfig(AX_VOID);
-    DETECT_CONFIG_T  GetDetectConfig(AX_VOID);
+    VDEC_CONFIG_T GetVdecConfig(AX_VOID);
+    DETECT_CONFIG_T GetDetectConfig(AX_VOID);
     CAPTURE_CONFIG_T GetCaptureConfig(AX_VOID);
 
 private:

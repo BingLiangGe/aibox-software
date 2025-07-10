@@ -38,8 +38,6 @@ protected:
     virtual AX_S32 APP_VENC_DeInit(AX_VOID);
     virtual AX_S32 APP_IVPS_Init(AX_VOID);
     virtual AX_S32 APP_IVPS_DeInit(AX_VOID);
-    virtual AX_S32 APP_SKEL_Init(AX_VOID);
-    virtual AX_S32 APP_SKEL_DeInit(AX_VOID);
 
 private:
     typedef struct {

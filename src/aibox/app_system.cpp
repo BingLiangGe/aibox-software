@@ -24,8 +24,8 @@
 #include <unistd.h>
 
 AX_BOOL AppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
-                              const AXCL_DEMO_APP_SYS_ATTR_T& stAttrDevice,
-                              const std::string& strAppName) {
+                        const AXCL_DEMO_APP_SYS_ATTR_T& stAttrDevice,
+                        const std::string& strAppName) {
     if (0 == stAttrHost.nMaxGrp || 0 == stAttrDevice.nMaxGrp) {
         LOG_E("%s: 0 grp", __func__);
         return AX_FALSE;
@@ -43,7 +43,6 @@ AX_BOOL AppSystem::Init(const AXCL_DEMO_APP_SYS_ATTR_T& stAttrHost,
         return AX_FALSE;
     }
 
-    LOG_C("APP(APP Ver: %s, SDK Ver: %s) Started %s %s\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(), __DATE__, __TIME__);
     return AX_TRUE;
 }
 
@@ -51,8 +50,6 @@ AX_BOOL AppSystem::DeInit(AX_VOID) {
     if (!DeInitSysMods()) {
         return AX_FALSE;
     }
-
-    LOG_C("APP(APP Ver: %s, SDK Ver: %s) Exited %s %s\n", AIBOX_BUILD_VERSION, GetSdkVersion().c_str(), __DATE__, __TIME__);
 
     DeInitAppLog();
 
@@ -63,7 +60,7 @@ AX_BOOL AppSystem::InitAppLog(const std::string& strAppName) {
     APP_LOG_ATTR_T stAttr;
     memset(&stAttr, 0, sizeof(stAttr));
     stAttr.nTarget = APP_LOG_TARGET_STDOUT;
-    stAttr.nLv = APP_LOG_WARN;
+    stAttr.nLv = APP_LOG_INFO;
     strncpy(stAttr.szAppName, strAppName.c_str(), arraysize(stAttr.szAppName) - 1);
 
     AX_CHAR* env1 = getenv("APP_LOG_TARGET");
@@ -129,16 +126,6 @@ AX_BOOL AppSystem::DeInitSysMods(AX_VOID) {
 
     m_arrMods.clear();
     return AX_TRUE;
-}
-
-AX_S32 AppSystem::APP_SKEL_Init(AX_VOID) {
-    /* only for axcl device */
-    return 0;
-}
-
-AX_S32 AppSystem::APP_SKEL_DeInit(AX_VOID) {
-    /* only for axcl device */
-    return 0;
 }
 
 AX_S32 AppSystem::APP_IVPS_Init(AX_VOID) {
@@ -216,14 +203,26 @@ AX_S32 AppSystem::APP_VDEC_DeInit(AX_VOID) {
 }
 
 AX_S32 AppSystem::APP_VENC_Init(AX_VOID) {
-    /* only for axcl device */
+    /* for host */
     AX_VENC_MOD_ATTR_T stModAttr;
-    memset(&stModAttr, 0x0, sizeof(stModAttr));
+    memset(&stModAttr, 0, sizeof(stModAttr));
     stModAttr.enVencType = AX_VENC_MULTI_ENCODER;
-    stModAttr.stModThdAttr.u32TotalThreadNum = 1;
     stModAttr.stModThdAttr.bExplicitSched = AX_FALSE;
+    stModAttr.stModThdAttr.u32TotalThreadNum = 1;
+    AX_S32 ret = AX_VENC_Init(&stModAttr);
+    if (0 != ret) {
+        LOG_E("%s, AX_VENC_Init fail, ret = 0x%x", __func__, ret);
+        return AX_FALSE;
+    }
 
-    AX_S32 ret = AXCL_VENC_Init(&stModAttr);
+    /* for device */
+    AX_VENC_MOD_ATTR_T _stModAttr;
+    memset(&_stModAttr, 0x0, sizeof(_stModAttr));
+    _stModAttr.enVencType = AX_VENC_MULTI_ENCODER;
+    _stModAttr.stModThdAttr.u32TotalThreadNum = 1;
+    _stModAttr.stModThdAttr.bExplicitSched = AX_FALSE;
+
+    ret = AXCL_VENC_Init(&_stModAttr);
     if (0 != ret) {
         LOG_E("%s: AXCL_VENC_Init() fail, ret = 0x%x", __func__, ret);
         return ret;
@@ -233,8 +232,13 @@ AX_S32 AppSystem::APP_VENC_Init(AX_VOID) {
 }
 
 AX_S32 AppSystem::APP_VENC_DeInit(AX_VOID) {
+    AX_S32 ret = AX_VENC_Deinit();
+    if (0 != ret) {
+        LOG_E("%s: AX_VENC_Deinit() fail, ret = 0x%x", __func__, ret);
+    }
+
     /* only for axcl device */
-    AX_S32 ret = AXCL_VENC_Deinit();
+    ret = AXCL_VENC_Deinit();
     if (0 != ret) {
         LOG_E("%s: AXCL_VENC_Deinit() fail, ret = 0x%x", __func__, ret);
     }

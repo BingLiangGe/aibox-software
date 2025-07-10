@@ -1,14 +1,14 @@
 #include "app_builder.hpp"
 
-#include "ax_pool_manager.hpp"
-#include "app_log_api.h"
-#include "dispatch_observer.hpp"
+#include "CommonDef.h"
 #include "GlobalDef.h"
+#include "app_log_api.h"
+#include "ax_pool_manager.hpp"
+#include "dispatch_observer.hpp"
 #include "streamer_factory.hpp"
 #include "vo_observer.hpp"
-#include "CommonDef.h"
 #include "make_unique.hpp"
-
+#include "database.hpp"
 #include "axcl.h"
 
 #include <stdlib.h>
@@ -30,25 +30,38 @@ AX_BOOL AppBuilder::Init(const std::string &strJson) {
         return AX_FALSE;
     }
 
+    // init database
+    Database *pDatabase = Database::GetInstance();
+    if (pDatabase && !pDatabase->Init("./aibox.db")) {
+        LOG_MM_E(TAG, "init database failed.");
+    }
+
     /* [1]: Load configuration */
-    STREAM_CONFIG_T streamConfig = pConfig->GetStreamConfig();
     VDEC_CONFIG_T vdecConfig = pConfig->GetVdecConfig();
+    STREAM_CONFIG_T streamConfig = pConfig->GetStreamConfig();
 
     /* [2]: Init axcl */
     {
         /* Init axcl device */
-        LOG_MM_I(TAG, "axcl.json: %s", strJson.c_str());
+        LOG_MM_I(TAG, "axcl config: %s", strJson.c_str());
         if (axclError ret = axclInit(strJson.c_str()); AXCL_SUCC != ret) {
             LOG_MM_E(TAG, "axcl init fail, ret = 0x%x", ret);
             return AX_FALSE;
         }
 
         /* Active axcl device */
-        m_nDeviceID = pConfig->GetDevConfig().nDevID;
-        if (axclError ret = axclrtSetDevice(m_nDeviceID); AXCL_SUCC != ret) {
-            LOG_MM_E(TAG, "axcl active device, ret = 0x%x", ret);
+        if (axclError ret = axclrtGetDeviceList(&device_list_); AXCL_SUCC != ret) {
+            LOG_MM_E(TAG, "axcl get device list fail, ret = 0x%x", ret);
             axclFinalize();
             return AX_FALSE;
+        }
+        for (uint32_t i = 0; i < device_list_.num; ++i) {
+            LOG_MM_I(TAG, "axcl device %d: %d", i, device_list_.devices[i]);
+            if (axclError ret = axclrtSetDevice(device_list_.devices[i]); AXCL_SUCC != ret) {
+                LOG_MM_E(TAG, "axcl active device, ret = 0x%x", ret);
+                axclFinalize();
+                return AX_FALSE;
+            }
         }
     }
 
@@ -78,6 +91,70 @@ AX_BOOL AppBuilder::Init(const std::string &strJson) {
     if (!InitDevice(pConfig)) {
         return AX_FALSE;
     }
+
+    return AX_TRUE;
+}
+
+AX_BOOL AppBuilder::DeInit(AX_VOID) {
+    /* destroy instances */
+#define DESTORY_INSTANCE(p) \
+    do {                    \
+        if (p) {            \
+            p->DeInit();    \
+            p = nullptr;    \
+        }                   \
+    } while (0)
+
+    for (auto &&m : m_arrStreamer) {
+        DESTORY_INSTANCE(m);
+    }
+
+    // for (auto &&m : m_arrDispatcher) {
+    //     DESTORY_INSTANCE(m);
+    // }
+    // m_arrDispatcher.clear();
+
+    /* If private pool, destory consumer before producer */
+    DESTORY_INSTANCE(m_disp);
+
+    if (m_bEnableDetect) {
+        DESTORY_INSTANCE(m_detector);
+    }
+
+    if (m_bEnableCapture) {
+        DESTORY_INSTANCE(m_capture);
+    }
+
+    // DESTORY_INSTANCE(m_transHelper);
+    // DESTORY_INSTANCE(m_vdecHost);
+    DESTORY_INSTANCE(m_vdecDevice);
+
+    for (AX_U32 i = 0;i < m_nDecodeGrpCountDev;i++) {
+        AX_MOD_INFO_T tPrev {AX_ID_VDEC, (AX_S32)i, 0};
+        AX_MOD_INFO_T tNext {AX_ID_IVPS, (AX_S32)i, 0};
+        AX_S32 ret = AXCL_SYS_UnLink(&tPrev, &tNext);
+        if (0 != ret) {
+            LOG_MM_E(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) failed.", i, 0, i, 0);
+        }
+        else {
+            LOG_MM_C(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) succ.", i, 0, i, 0);
+        }
+    }
+    for (auto &m : m_vecIvps) {
+        m->UnRegisterObserver(0, m_dispObserver.get());
+        DESTORY_INSTANCE(m);
+    }
+    m_vecIvps.clear();
+
+#undef DESTORY_INSTANCE
+
+    m_sys.DeInit();
+
+    /* quit axcl device */
+    for (uint32_t i = 0; i < device_list_.num; i++) {
+        axclrtResetDevice(device_list_.devices[i]);
+    }
+    axclFinalize();
 
     return AX_TRUE;
 }
@@ -169,29 +246,32 @@ ERR_PROC:
 }
 
 AX_BOOL AppBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
-    const AX_U32 nCount = streamConfig.v.size();
-    m_arrStreamer.resize(nCount);
-    for (AX_U32 i = 0; i < nCount; ++i) {
+    AX_S32 cookie = 0;
+    auto channel_list = Database::GetInstance()->GetChannelList();
+    m_arrStreamer.resize(channel_list.size());
+    for (auto it = channel_list.begin(); it != channel_list.end(); it++) {
         STREAMER_ATTR_T stAttr;
-        stAttr.strPath = streamConfig.v[i];
+        stAttr.strPath = it->channel_rtsp_url;
         stAttr.nMaxWidth = streamConfig.nMaxGrpW;
         stAttr.nMaxHeight = streamConfig.nMaxGrpH;
         stAttr.nFrmDelay = streamConfig.nFrmDelay;
-        stAttr.nCookie = (AX_S32)i;
+        stAttr.nCookie = cookie;
         stAttr.bLoop = AX_TRUE;
         stAttr.bSyncObs = AX_TRUE;
         stAttr.nDevID = m_nDeviceID;
 
-        m_arrStreamer[i] = StreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
-        if (!m_arrStreamer[i]) {
+        m_arrStreamer[cookie] = StreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
+        if (!m_arrStreamer[cookie]) {
             return AX_FALSE;
         }
 
-        if (!m_arrStreamer[i]->Init(stAttr)) {
+        if (!m_arrStreamer[cookie]->Init(stAttr)) {
             return AX_FALSE;
         }
 
-        LOG_M_C(TAG, "stream %d: %s", i, stAttr.strPath.c_str());
+        LOG_M_C(TAG, "stream %d: %s", cookie, stAttr.strPath.c_str());
+
+        cookie++;
     }
 
     return AX_TRUE;
@@ -745,68 +825,6 @@ AX_BOOL AppBuilder::InitDeviceCapture(const CAPTURE_CONFIG_T &tCaptureConfig) {
     }
 
     LOG_MM_C(TAG, "---");
-    return AX_TRUE;
-}
-
-AX_BOOL AppBuilder::DeInit(AX_VOID) {
-    /* destroy instances */
-#define DESTORY_INSTANCE(p) \
-    do {                    \
-        if (p) {            \
-            p->DeInit();    \
-            p = nullptr;    \
-        }                   \
-    } while (0)
-
-    for (auto &&m : m_arrStreamer) {
-        DESTORY_INSTANCE(m);
-    }
-
-    // for (auto &&m : m_arrDispatcher) {
-    //     DESTORY_INSTANCE(m);
-    // }
-    // m_arrDispatcher.clear();
-
-    /* If private pool, destory consumer before producer */
-    DESTORY_INSTANCE(m_disp);
-
-    if (m_bEnableDetect) {
-        DESTORY_INSTANCE(m_detector);
-    }
-
-    if (m_bEnableCapture) {
-        DESTORY_INSTANCE(m_capture);
-    }
-
-    // DESTORY_INSTANCE(m_transHelper);
-    // DESTORY_INSTANCE(m_vdecHost);
-    DESTORY_INSTANCE(m_vdecDevice);
-
-    for (AX_U32 i = 0;i < m_nDecodeGrpCountDev;i++) {
-        AX_MOD_INFO_T tPrev {AX_ID_VDEC, (AX_S32)i, 0};
-        AX_MOD_INFO_T tNext {AX_ID_IVPS, (AX_S32)i, 0};
-        AX_S32 ret = AXCL_SYS_UnLink(&tPrev, &tNext);
-        if (0 != ret) {
-            LOG_MM_E(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) failed.", i, 0, i, 0);
-        }
-        else {
-            LOG_MM_C(TAG, "UnLink vdec(%d, %d)->ivps(%d, %d) succ.", i, 0, i, 0);
-        }
-    }
-    for (auto &m : m_vecIvps) {
-        m->UnRegisterObserver(0, m_dispObserver.get());
-        DESTORY_INSTANCE(m);
-    }
-    m_vecIvps.clear();
-
-#undef DESTORY_INSTANCE
-
-    m_sys.DeInit();
-
-    /* quit axcl device */
-    axclrtResetDevice(m_nDeviceID);
-    axclFinalize();
-
     return AX_TRUE;
 }
 
