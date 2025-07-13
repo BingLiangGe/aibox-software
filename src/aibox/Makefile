@@ -4,15 +4,15 @@ HOME_PATH		    := $(abspath $(CUR_PATH)/../..)
 include $(HOME_PATH)/build/color.mk
 include $(HOME_PATH)/build/config.mak
 
-PRJ_OUT_HOME        := $(HOME_PATH)/bin/aibox
+PRJ_OUT_HOME        := $(HOME_PATH)/build/out
 OBJ_OUT_PATH        := $(PRJ_OUT_HOME)/objs
-PRJ_PKG_PATH        := $(HOME_PATH)/package/aibox
+PRJ_PKG_PATH        := $(HOME_PATH)
 SRC_PATH            := $(CUR_PATH)
 SRC_RELATIVE_PATH   := $(subst $(HOME_PATH)/,,$(SRC_PATH))
 TARGET_OUT_PATH     := $(OBJ_OUT_PATH)/$(SRC_RELATIVE_PATH)
 ROOTFS_TARGET_PATH  := $(PRJ_PKG_PATH)
 COMMON_SRC_PATH     := $(HOME_PATH)/src/common
-DEMO_BIN_PATH       := $(HOME_PATH)/bin/aibox
+DEMO_BIN_PATH       := $(HOME_PATH)/src/aibox/bin
 THIRD_PARTY_PATH    := $(HOME_PATH)/third_party
 
 # output

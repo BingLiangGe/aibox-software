@@ -1,0 +1,9 @@
+#!/bin/sh
+
+echo "remove aibox"
+
+systemctl stop aibox
+systemctl disable aibox
+
+rm -rf /opt/aibox
+rm -f /etc/systemd/system/yj-*

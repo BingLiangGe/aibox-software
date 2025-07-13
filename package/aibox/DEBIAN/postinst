@@ -1,0 +1,6 @@
+#!/bin/sh
+
+echo "aibox installing"
+
+systemctl enable aibox
+systemctl start aibox
