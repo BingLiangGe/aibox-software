@@ -1,13 +1,13 @@
-SUBDIRS := src/aibox src/ainvr
+SUBDIRS := src/aibox
 
 ################################################################################
 #	prepare param
 ################################################################################
 MKFILE_PATH               := $(abspath $(lastword $(MAKEFILE_LIST)))
 CUR_PATH                  := $(abspath $(dir $(MKFILE_PATH)))
-AIBOX_HOME_PATH           := $(abspath $(CUR_PATH))
+HOME_PATH                 := $(abspath $(CUR_PATH))
 
-include $(AIBOX_HOME_PATH)/build/config.mak
+include $(HOME_PATH)/build/config.mak
 
 ################################################################################
 #	set task

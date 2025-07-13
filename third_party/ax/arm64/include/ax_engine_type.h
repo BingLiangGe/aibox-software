@@ -212,13 +212,21 @@ typedef struct _AX_ENGINE_IO_T
 typedef struct {
     AX_ENGINE_NPU_SET_T nNpuSet;
     AX_S8 *pName;
-    AX_U32 reserve[8];
+    AX_VOID *pKey;
+    AX_U32 reserve[6];
 } AX_ENGINE_HANDLE_EXTRA_T;
 
 typedef struct _AX_ENGINE_CMM_INFO
 {
     AX_U32 nCMMSize;
 } AX_ENGINE_CMM_INFO;
+
+typedef struct {
+    AX_U8 *pPek;
+    AX_U32 nPekSize;
+    AX_U8 *pAdk;
+    AX_U32 nAdkSize;
+} AX_ENGINE_CIPHER_KEY_T;
 
 #ifdef __cplusplus
 }

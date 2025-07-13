@@ -1,0 +1,30 @@
+/home/qihooz/workspace/ax650_app/bin/aibox/objs/src/aibox/obj//home/qihooz/workspace/ax650_app/src/aibox/box_app_sys.o: \
+ /home/qihooz/workspace/ax650_app/src/aibox/box_app_sys.cpp \
+ /home/qihooz/workspace/ax650_app/src/aibox/box_app_sys.hpp \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_global_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_base_type.h \
+ /home/qihooz/workspace/ax650_app/src/common/pool/AXPoolManager.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/utils/AXSingleton.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_base_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_pool_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_global_type.h \
+ /home/qihooz/workspace/ax650_app/src/common/log/AppLogApi.h \
+ /home/qihooz/workspace/ax650_app/src/aibox/box_config.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/config/ini/IniWrapper.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/config/ini/inifile.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/arraysize.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_engine_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_engine_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_ivps_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_sys_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_pool_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_ivps_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_sys_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_vdec_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_vdec_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_comm.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_codec_comm.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_rc.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_exif.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_vo_api.h

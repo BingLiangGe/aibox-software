@@ -14,27 +14,28 @@
 #include <stddef.h>
 #include <stdint.h>
 
+// clang-format off
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #if defined(__GNUC__)
-#define AXCL_EXPORT __attribute((visibility("default")))
+    #define AXCL_EXPORT __attribute((visibility("default")))
 #elif defined(_MSC_VER)
-#define AXCL_EXPORT __declspec(dllexport)
+    #define AXCL_EXPORT __declspec(dllexport)
 #else
-#define AXCL_EXPORT
+    #define AXCL_EXPORT
 #endif
 
 #ifdef __GNUC__
-#define AXCL_DEPRECATED __attribute__((deprecated))
-#define AXCL_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
+    #define AXCL_DEPRECATED __attribute__((deprecated))
+    #define AXCL_DEPRECATED_MESSAGE(message) __attribute__((deprecated(message)))
 #elif defined(_MSC_VER)
-#define AXCL_DEPRECATED __declspec(deprecated)
-#define AXCL_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
+    #define AXCL_DEPRECATED __declspec(deprecated)
+    #define AXCL_DEPRECATED_MESSAGE(message) __declspec(deprecated(message))
 #else
-#define AXCL_DEPRECATED
-#define AXCL_DEPRECATED_MESSAGE(message)
+    #define AXCL_DEPRECATED
+    #define AXCL_DEPRECATED_MESSAGE(message)
 #endif
 
 #define NO_TIMEOUT (-1)
@@ -43,6 +44,7 @@ extern "C" {
 typedef int32_t axclError;
 typedef void *axclrtContext;
 typedef void *axclrtStream;
+typedef void *axclrtEvent;
 
 typedef enum {
     AXCL_SUCC                   = 0x00,
@@ -98,5 +100,6 @@ typedef enum {
 #ifdef __cplusplus
 }
 #endif
+// clang-format on
 
 #endif /* __AXCL_BASE_H__ */

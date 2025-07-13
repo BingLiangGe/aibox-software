@@ -1,0 +1,31 @@
+/home/qihooz/workspace/ax650_app/bin/aibox/objs/src/aibox/obj//home/qihooz/workspace/ax650_app/src/common/encoder/VideoEncoder.o: \
+ /home/qihooz/workspace/ax650_app/src/common/encoder/VideoEncoder.cpp \
+ /home/qihooz/workspace/ax650_app/src/common/encoder/VideoEncoder.h \
+ /home/qihooz/workspace/ax650_app/src/common/stage/AXStage.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/header/AXFrame.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/header/AXException.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/log/AppLogApi.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_global_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_base_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_sys_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_global_type.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_pool_type.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/AXLockQ.hpp \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_base_type.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/condition_variable.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/header/AXThread.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/header/AXEvent.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/header/IModule.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/IObserver.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/make_unique.hpp \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_comm.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_codec_comm.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_rc.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_exif.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_rc.h \
+ /home/qihooz/workspace/ax650_app/src/common/utils/AXTypeConverter.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/utils/ElapsedTimer.hpp \
+ /home/qihooz/workspace/ax650_app/src/common/utils/AXSingleton.h \
+ /home/qihooz/workspace/ax650_app/src/common/header/GlobalDef.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_api.h \
+ /home/qihooz/workspace/ax650_app/third_party/ax/arm64/include/ax_venc_comm.h

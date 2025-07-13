@@ -497,6 +497,28 @@ extern "C"
     AX_S32 AX_IVPS_FisheyePointQuerySrc2Dst(AX_IVPS_POINT_NICE_T *ptDstPoint, const AX_IVPS_POINT_NICE_T *ptSrcPoint,
                                             AX_U16 nInputW, AX_U16 nInputH, AX_U8 nRgnIdx,
                                             const AX_IVPS_FISHEYE_ATTR_T *ptFisheyeAttr);
+
+    /*****************************************************************************
+    *   Prototype    : AX_IVPS_LDCH_MeshGen()
+    *   Description  : This API is used to generate mesh table from dst to src for LDCH.
+    *   Parameters   : ptMapUserAttr    The attribute of mesh table.
+    *                  ptLdcHAttr       The attribute of LDCH.
+    *   Return Value : 0: Success; Error codes: Failure.
+    *   Spec         :
+    *****************************************************************************/
+    AX_S32 AX_IVPS_LDCH_MeshGen(AX_IVPS_MAP_USER_ATTR_T *ptMapUserAttr, const AX_IVPS_LDCH_ATTR_T *ptLdcHAttr);
+
+    /*****************************************************************************
+    *   Prototype    : AX_IVPS_LDCH_PointQueryDst2Src()
+    *   Description  : This API is used to find a point of the source image according to a point of destination image.
+    *   Parameters   : ptDst    The coordinate point of destination map, [0, width].
+    *                  ptSrc    The coordinate point of source map, [0, height].
+    *                  ptLdcHAttr    The attribute of LDCH.
+    *   Return Value : 0: Success; Error codes: Failure.
+    *   Spec         :
+    *****************************************************************************/
+    AX_S32 AX_IVPS_LDCH_PointQueryDst2Src(const AX_IVPS_POINT_NICE_T *ptDst, AX_IVPS_POINT_NICE_T *ptSrc, const AX_IVPS_LDCH_ATTR_T *ptLdcHAttr);
+
 #ifdef __cplusplus
 }
 #endif

@@ -14,19 +14,36 @@
 #include <string.h>
 #include <unistd.h>
 #include <memory>
-#include <string>
-
-#include "app_log_api.h"
-#include "cmd_line.hpp"
-#include "elapsed_timer.hpp"
+#include "AppLogApi.h"
+#include "box_builder.hpp"
+#include "ElapsedTimer.hpp"
 #include "GlobalDef.h"
 #include "make_unique.hpp"
+#ifdef __SLT__
+#include "AXExport.h"
+#include "ax_test_api.h"
+#endif
 
-#include "app_builder.hpp"
+static AX_VOID DisableDynamicMallocShrink(AX_S32 nKB) {
+    printf("%s to %d KB\n", __func__, nKB);
+    mallopt(M_TRIM_THRESHOLD, nKB*1024);
+}
 
 static bool gIsRunning = false;
-static int  gExitCount = 0;
 
+#ifdef __SLT__
+CBoxBuilder *gBoxApp = NULL;
+EXPORT_API int BoxDemo_SLT_Stop(void) {
+    if (gBoxApp) {
+        gBoxApp->StopAllStreams();
+    }
+
+    return 0;
+}
+
+EXPORT_API int BoxDemo_SLT_Entry(int argc, const cmd_args *argv) {
+#else
+static int gExitCount = 0;
 static void exit_handler(int s) {
     printf("\n====================== Caught signal: %d ======================\n", s);
     printf("please waiting to quit ...\n\n");
@@ -48,37 +65,34 @@ static void ignore_sig_pipe(void) {
     }
 }
 
-int main(int argc, char *argv[]) {
+int main(int argc, char const *argv[]) {
     signal(SIGINT, exit_handler);
     signal(SIGQUIT, exit_handler);
-    signal(SIGTERM, exit_handler);
     ignore_sig_pipe();
+#endif
+    AX_MTRACE_ENTER(BoxDemo);
 
-    cmdline::parser a;
-    a.add<std::string>("json", '\0', "axcl.json path", false, "./axcl.json");
-    a.parse_check(argc, argv);
-    const std::string json = a.get<std::string>("json");
-
-    AX_MTRACE_ENTER(AIBOX);
-
-    printf("ENTER main\n");
-    mallopt(M_TRIM_THRESHOLD, 1024*128);
+    DisableDynamicMallocShrink(128);
 
     try {
-        std::unique_ptr<AppBuilder> pApp = std::make_unique<AppBuilder>();
+        std::unique_ptr<CBoxBuilder> pApp = std::make_unique<CBoxBuilder>();
         if (!pApp) {
-            perror("create app builder failed.");
+            perror("create box build fail");
             return 1;
         }
 
-        if (!pApp->Start(json)) {
+#ifdef __SLT__
+        gBoxApp = pApp.get();
+#endif
+
+        if (!pApp->Start()) {
             return 1;
         }
 
         gIsRunning = true;
         int nRunCount = 0;
         while (gIsRunning) {
-            ElapsedTimer::GetInstance()->mSleep(1000);
+            CElapsedTimer::GetInstance()->mSleep(1000);
             if (++nRunCount > 30) {
                 // Release memory back to the system every 30 seconds.
                 // https://linux.die.net/man/3/malloc_trim
@@ -87,12 +101,16 @@ int main(int argc, char *argv[]) {
                 nRunCount = 0;
             }
 
-            if (pApp->QueryStreamsAllEof()) {
-                break;
-            }
+            // if (pApp->QueryStreamsAllEof()) {
+            //     break;
+            // }
         }
 
-        pApp->Stop();
+    #ifndef __SLT__
+        pApp->StopAllStreams();
+    #endif
+
+        pApp->WaitDone();
 
     } catch (CAXException &e) {
         printf("%s\n", e.what());

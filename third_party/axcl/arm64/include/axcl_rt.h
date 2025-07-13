@@ -13,10 +13,12 @@
 
 #include "axcl_base.h"
 #include "axcl_rt_context.h"
+#include "axcl_rt_control.h"
 #include "axcl_rt_device.h"
-#include "axcl_rt_memory.h"
 #include "axcl_rt_engine.h"
+#include "axcl_rt_memory.h"
 #include "axcl_rt_stream.h"
+#include "axcl_rt_event.h"
 
 #ifdef __cplusplus
 extern "C" {

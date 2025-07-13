@@ -31,9 +31,9 @@ extern "C" {
  * @ingroup AxeraCL Runtime
  * @brief Allocate device memory
  *
- * @param devPtr [OUT]       Pointer to allocated device memory
- * @param size [IN]          Size of memory to allocate
- * @param policy [IN]        Memory allocation policy
+ * @param[out] devPtr        Pointer to allocated device memory
+ * @param[in]  size          Size of memory to allocate
+ * @param[in]  policy        Memory allocation policy
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -44,9 +44,9 @@ axclError axclrtMalloc(void **devPtr, size_t size, axclrtMemMallocPolicy policy)
  * @ingroup AxeraCL Runtime
  * @brief Allocate cached device memory
  *
- * @param devPtr [OUT]       Pointer to allocated cached device memory
- * @param size [IN]          Size of memory to allocate
- * @param policy [IN]        Memory allocation policy
+ * @param[out] devPtr        Pointer to allocated cached device memory
+ * @param[in]  size          Size of memory to allocate
+ * @param[in]  policy        Memory allocation policy
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -57,7 +57,7 @@ axclError axclrtMallocCached(void **devPtr, size_t size, axclrtMemMallocPolicy p
  * @ingroup AxeraCL Runtime
  * @brief Free device memory
  *
- * @param devPtr [IN]        Pointer to device memory to free
+ * @param[in]  devPtr        Pointer to device memory to free
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -68,8 +68,8 @@ axclError axclrtFree(void *devPtr);
  * @ingroup AxeraCL Runtime
  * @brief Flush device memory
  *
- * @param devPtr [IN]        Pointer to device memory to flush
- * @param size [IN]          Size of memory to flush
+ * @param[in]  devPtr        Pointer to device memory to flush
+ * @param[in]  size          Size of memory to flush
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -80,8 +80,8 @@ axclError axclrtMemFlush(void *devPtr, size_t size);
  * @ingroup AxeraCL Runtime
  * @brief Invalidate device memory
  *
- * @param devPtr [IN]        Pointer to device memory to invalidate
- * @param size [IN]          Size of memory to invalidate
+ * @param[in]  devPtr        Pointer to device memory to invalidate
+ * @param[in]  size          Size of memory to invalidate
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -92,8 +92,8 @@ axclError axclrtMemInvalidate(void *devPtr, size_t size);
  * @ingroup AxeraCL Runtime
  * @brief Allocate host memory
  *
- * @param hostPtr [OUT]      Pointer to allocated host memory
- * @param size [IN]          Size of memory to allocate
+ * @param[out] hostPtr       Pointer to allocated host memory
+ * @param[in]  size          Size of memory to allocate
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -104,7 +104,7 @@ axclError axclrtMallocHost(void **hostPtr, size_t size);
  * @ingroup AxeraCL Runtime
  * @brief Free host memory
  *
- * @param hostPtr [IN]       Pointer to host memory to free
+ * @param[in]  hostPtr       Pointer to host memory to free
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -115,9 +115,9 @@ axclError axclrtFreeHost(void *hostPtr);
  * @ingroup AxeraCL Runtime
  * @brief Set device memory
  *
- * @param devPtr [IN]        Pointer to device memory
- * @param value [IN]         Value to set
- * @param count [IN]         Number of bytes to set
+ * @param[in]  devPtr        Pointer to device memory
+ * @param[in]  value         Value to set
+ * @param[in]  count         Number of bytes to set
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -128,10 +128,10 @@ axclError axclrtMemset(void *devPtr, uint8_t value, size_t count);
  * @ingroup AxeraCL Runtime
  * @brief Copy memory
  *
- * @param dstPtr [OUT]       Destination pointer
- * @param srcPtr [IN]        Source pointer
- * @param count [IN]         Number of bytes to copy
- * @param kind [IN]          Memory copy kind
+ * @param[in]  dstPtr        Destination pointer
+ * @param[in]  srcPtr        Source pointer
+ * @param[in]  count         Number of bytes to copy
+ * @param[in]  kind          Memory copy kind
  *
  * @retval AXCL_SUCC The function is successfully executed.
  * @retval OtherValues Failure
@@ -142,9 +142,9 @@ axclError axclrtMemcpy(void *dstPtr, const void *srcPtr, size_t count, axclrtMem
  * @ingroup AxeraCL Runtime
  * @brief Compare device memories
  *
- * @param devPtr1 [IN]       First device memory pointer
- * @param devPtr2 [IN]       Second device memory pointer
- * @param count [IN]         Number of bytes to compare
+ * @param[in]  devPtr1       First device memory pointer
+ * @param[in]  devPtr2       Second device memory pointer
+ * @param[in]  count         Number of bytes to compare
  *
  * @par Restriction
  * Only available for device memory.
@@ -153,6 +153,52 @@ axclError axclrtMemcpy(void *dstPtr, const void *srcPtr, size_t count, axclrtMem
  * @retval OtherValues Failure
 **/
 axclError axclrtMemcmp(const void *devPtr1, const void *devPtr2, size_t count);
+
+/**
+ * @ingroup AxeraCL Runtime
+ * @brief Set device memory async
+ *
+ * @param[in]  devPtr        Pointer to device memory
+ * @param[in]  value         Value to set
+ * @param[in]  count         Number of bytes to set
+ * @param[in]  stream        stream
+ *
+ * @retval AXCL_SUCC The function is successfully executed.
+ * @retval OtherValues Failure
+**/
+axclError axclrtMemsetAsync(void *devPtr, uint8_t value, size_t count, axclrtStream stream);
+
+/**
+ * @ingroup AxeraCL Runtime
+ * @brief Copy memory async
+ *
+ * @param[in]  dstPtr        Destination pointer
+ * @param[in]  srcPtr        Source pointer
+ * @param[in]  count         Number of bytes to copy
+ * @param[in]  kind          Memory copy kind
+ * @param[in]  stream        stream
+ *
+ * @retval AXCL_SUCC The function is successfully executed.
+ * @retval OtherValues Failure
+**/
+axclError axclrtMemcpyAsync(void *dstPtr, const void *srcPtr, size_t count, axclrtMemcpyKind kind, axclrtStream stream);
+
+/**
+ * @ingroup AxeraCL Runtime
+ * @brief Compare device memories async
+ *
+ * @param[in]  devPtr1       First device memory pointer
+ * @param[in]  devPtr2       Second device memory pointer
+ * @param[in]  count         Number of bytes to compare
+ * @param[in]  stream        stream
+ *
+ * @par Restriction
+ * Only available for device memory.
+ *
+ * @retval AXCL_SUCC The function is successfully executed.
+ * @retval OtherValues Failure
+**/
+axclError axclrtMemcmpAsync(const void *devPtr1, const void *devPtr2, size_t count, axclrtStream stream);
 
 #ifdef __cplusplus
 }

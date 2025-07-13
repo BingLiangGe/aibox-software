@@ -3,7 +3,7 @@
 cur_path=$(cd "$(dirname $0)";pwd)
 cd $cur_path
 
-process="axcl_demo"
+process="boxdemo"
 pid=$(pidof ${process})
 if [ $pid ]; then
   echo "${process} is already running, please check the process(pid: $pid) first."
@@ -48,7 +48,8 @@ export APP_LOG_TARGET=4
 # 7: DATA
 export APP_LOG_LEVEL=3
 
-export LD_LIBRARY_PATH="/opt/lib/ffmpeg":$LD_LIBRARY_PATH
+# VB debug
+export TIMESTAMP_APP_BUF_NUM=20
 
 # force to change decoded fps
 # VDEC_GRPX_DECODED_FPS which X is VDEC group number started with 0
@@ -56,8 +57,13 @@ export LD_LIBRARY_PATH="/opt/lib/ffmpeg":$LD_LIBRARY_PATH
 #    set group 0 fps to 30.
 # export VDEC_GRP0_DECODED_FPS=30
 
+
 # RTP transport mode, 0: UDP (default)  1: TCP
 # export RTP_TRANSPORT_MODE=1
+
+# net
+echo 1048576 > /proc/sys/net/core/rmem_max
+echo  786432 > /proc/sys/net/core/rmem_default
 
 echo "rm all syslogs ..."
 rm /opt/data/AXSyslog/syslog/*
@@ -75,10 +81,10 @@ if [ ${core_dump} == 1 ] ; then
     echo "enable core dump ..."
 fi
 
+
 # mount videos from axera nfs
-mount_video=0
 if [ ${mount_video} == 1 ] ; then
-    mount_path="/opt/data/axcl_demo/videos"
+    mount_path="/opt/data/box"
     if [ ! -d ${mount_path} ] ; then
         mkdir -p ${mount_path}
     else
@@ -93,18 +99,22 @@ if [ ${mount_video} == 1 ] ; then
     echo "mount 10.126.12.107:/home/mount/videos/mp4 success ..."
 fi
 
-# create snapshot path if not exist
-snapshot_path="/opt/data/axcl_demo/snapshot"
-if [ ! -d ${snapshot_path} ] ; then
-    mkdir -p ${snapshot_path}
-fi
-
 # ----------------------------------------------------------------------------------------------#
 #
 #  launching
 #
 # ----------------------------------------------------------------------------------------------#
+#
+echo 3 > /proc/sys/vm/drop_caches
+
+# Check whether start with gdb debug mode
+if [[ $(expr match "$*" ".*-d.*") != 0 ]]
+then
+  debug="gdb --args"
+else
+  debug=""
+fi
 
 md5=`md5sum ${process} | awk '{ print $1 }'`
 echo "launching ${process}, md5: ${md5} ..."
-./axcl_demo $*
+$debug ./${process} $*

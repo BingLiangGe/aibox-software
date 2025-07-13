@@ -13,7 +13,6 @@
 
 #include "axcl_rt_type.h"
 #include "axcl_rt_p2p_type.h"
-#include "axcl_rt_type_internal.h"
 
 #ifdef __cplusplus
 extern "C" {

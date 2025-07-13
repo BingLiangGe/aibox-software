@@ -23,6 +23,7 @@ extern "C" {
 #define AXCL_ERR_STREAM_TIMEOUT         AXCL_DEF_STREAM_ERR(AXCL_ERR_TIMEOUT)
 #define AXCL_ERR_STREAM_CREATE          AXCL_DEF_STREAM_ERR(0x81)
 #define AXCL_ERR_STREAM_DESTROY         AXCL_DEF_STREAM_ERR(0x82)
+#define AXCL_ERR_STREAM_SYNC_TIMEOUT    AXCL_DEF_STREAM_ERR(0x83)
 
 axclError axclrtCreateStream(axclrtStream *stream);
 axclError axclrtDestroyStream(axclrtStream stream);

@@ -58,6 +58,7 @@ typedef enum
 /* attribute define */
 #define AX_AVS_MAX_GRP_NUM                      4
 #define AX_AVS_PIPE_NUM                         8
+#define AX_AVS_PYRA_NUM                         3
 #define AX_AVS_MAX_CHN_NUM                      1
 #define AX_AVS_MAX_IN_WIDTH                     4096
 #define AX_AVS_MAX_IN_HEIGHT                    4096
@@ -102,8 +103,8 @@ typedef struct axAVS_GRP_PIPE_MESH_T
 
 typedef struct axAVS_GRP_MASK_T
 {
-    AX_VOID*                            pstVirAddr[AX_AVS_PIPE_NUM - 1];
-    AX_U32                              s32MaskSize[AX_AVS_PIPE_NUM - 1];
+    AX_VOID*                            pstVirAddr[AX_AVS_PIPE_NUM - 1][AX_AVS_PYRA_NUM];
+    AX_U32                              s32MaskSize[AX_AVS_PIPE_NUM - 1][AX_AVS_PYRA_NUM];
 } AX_AVS_GRP_MASK_T;
 
 typedef struct axAVS_PIPE_SEAM_INFO_T
@@ -265,6 +266,7 @@ typedef struct axAVS_GRP_ATTR_T
 {
     AX_AVS_MODE_E               enMode; /* RW; Mode of AVS. */
     AX_U32                      u32PipeNum; /* RW; Range:[2 ~ AX_AVS_PIPE_NUM]; Number of pipe. */
+    AX_U32                      u32MaskPyraNum; /* RW; Range:must set 1 or AX_AVS_PYRA_NUM; Number of mask pyramid. */
     AX_BOOL                     bSyncPipe; /* RW; Range:[2 ~ AX_AVS_PIPE_NUM]; Number of pipe. */
     AX_AVS_BLEND_MODE_E         enBlendMode; /* RW; Mode of blend. Valid when in AVS_MODE_BLEND enMode. */
     AX_BOOL                     bDynamicSeam; /* RW; Enable dynamical seam finder */
