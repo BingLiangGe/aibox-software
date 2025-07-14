@@ -18,6 +18,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <algorithm>
+#include "SysUtils.hpp"
 #include "AXPoolManager.hpp"
 #include "AppLogApi.h"
 #include "detect_observer.hpp"
@@ -27,6 +28,7 @@
 #include "StreamerFactory.hpp"
 #include "vo_observer.hpp"
 #include "make_unique.hpp"
+#include "loong_rtc_sdk.h"
 
 #define BOX "BOX"
 using namespace std;
@@ -43,6 +45,29 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
     CBoxConfig *pConfig = CBoxConfig::GetInstance();
     if (!pConfig->Init()) {
         LOG_M_E(BOX, "%s: load box config file fail", __func__);
+        return AX_FALSE;
+    }
+
+    AX_CHAR szUID[32] = {0};
+    if (!CSysUtils::GetUID(szUID, 32)) {
+        return AX_FALSE;
+    }
+    std::string ax_uid(szUID);
+    size_t pos = ax_uid.find(' ');
+    if (pos != std::string::npos) {
+        ax_uid = ax_uid.substr(pos);
+    }
+    SdkConfig config;
+    sprintf(config.uid, "aibox_%s", ax_uid.c_str());
+    SdkCallback callback;
+    callback.OnMessage = [](const char* type, const uint8_t* data, const uint32_t size, void* pContext, bool online) {
+        CBoxBuilder *builder = (CBoxBuilder*)pContext;
+        if (builder) {
+            builder->OnSignalMessage(type, reinterpret_cast<const char*>(data), size, pContext, online);
+        }
+    };
+    if (!SdkInit(&config, &callback, this)) {
+        LOG_M_E(BOX, "SdkInit failed");
         return AX_FALSE;
     }
 
@@ -703,6 +728,9 @@ AX_BOOL CBoxBuilder::DeInit(AX_VOID) {
 
     m_sys.DeInit();
     m_sys.DeInitAppLog();
+
+    SdkDispose();
+
     return AX_TRUE;
 }
 
@@ -991,6 +1019,120 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
     close(fd);
     return AX_FALSE;
 }
+
+AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const uint32_t size, void* context, bool online/* = false*/) {
+    LOG_M_C(BOX, "Received signal message type: %s, msg: %s, online: %s", type, msg, (online ? "true" : "false"));
+
+    std::string msg_type(type);
+    if (msg_type == "LOGIN") {
+
+    }
+}
+
+AX_VOID CBoxBuilder::onLogin(const std::string& account, const std::string& password) {
+
+}
+
+AX_VOID CBoxBuilder::onModifyPassword(const std::string& account, const std::string& old_password, const std::string& new_password) {
+
+}
+
+AX_VOID CBoxBuilder::onLogout() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxGetStatus() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxGetVersion() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxRestartService() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxAppInstall() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxFirmwareInstall() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxReboot() {
+
+}
+
+AX_VOID CBoxBuilder::onBoxSyncSystemTime() {
+
+}
+
+AX_VOID CBoxBuilder::onDevicesGetList() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceAdd() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceUpdate() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceRemove() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceGetMessageList() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceRemoveMessage() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceStart() {
+
+}
+
+AX_VOID CBoxBuilder::onDeviceStop() {
+
+}
+
+AX_VOID CBoxBuilder::onCreateFaceFolder() {
+
+}
+
+AX_VOID CBoxBuilder::onUpdateFaceFolder() {
+
+}
+
+AX_VOID CBoxBuilder::onRemoveFaceFolder() {
+
+}
+
+AX_VOID CBoxBuilder::onGetFaceFolderList() {
+
+}
+
+AX_VOID CBoxBuilder::onCreateFace() {
+
+}
+
+AX_VOID CBoxBuilder::onUpdateFace() {
+
+}
+
+AX_VOID CBoxBuilder::onRemoveFace() {
+
+}
+
+AX_VOID CBoxBuilder::onGetFaceList() {
+
+}
+
 
 #if defined(__RECORD_VB_TIMESTAMP__)
 AX_VOID CBoxBuilder::AllocTimestampBufs(AX_VOID) {

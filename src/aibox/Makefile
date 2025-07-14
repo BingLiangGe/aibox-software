@@ -67,7 +67,8 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/BasicUsageEnvironment \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/groupsock \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/liveMedia \
-                       -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment
+                       -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
+                       -I$(THIRD_PARTY_PATH)/rtc/arm64/include
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -97,7 +98,7 @@ CFLAGS              += -DAPP_BUILD_VERSION=\"$(SDK_VERSION)\"
 
 CFLAGS              += -D__VDEC_PP_FRAME_CTRL__
 
-CFLAGS  += -D__LINUX_IO_API__
+CFLAGS              += -D__LINUX_IO_API__
 # CFLAGS  += -D__RECORD_VB_TIMESTAMP__
 
 ifeq ($(debug),yes)
@@ -110,14 +111,7 @@ endif
 
 # dependency
 CLIB                := -lstdc++ -pthread -lm -lrt
-CLIB                += -L$(THIRD_PARTY_PATH)/ax/arm64/lib
-CLIB                += -lax_sys
-CLIB                += -lax_vdec
-CLIB                += -lax_ivps
-CLIB                += -lax_venc
-CLIB                += -lax_engine
-CLIB                += -lax_skel
-CLIB                += -lax_vo
+CLIB                += -L$(THIRD_PARTY_PATH)/ax/arm64/lib -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_engine -lax_skel -lax_vo
 CLIB                += -L$(THIRD_PARTY_PATH)/drm/arm64/lib -ldrm
 CLIB                += -L$(THIRD_PARTY_PATH)/ffmpeg/arm64/lib -lavcodec -lavutil -lavformat
 CLIB                += -L$(THIRD_PARTY_PATH)/openssl/arm64/lib -lssl -lcrypto
@@ -125,7 +119,7 @@ CLIB                += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib -lssl -lcrypto
 CLIB                += -L$(THIRD_PARTY_PATH)/mp4/arm64/lib -l:libmp4.a
 CLIB                += -L$(THIRD_PARTY_PATH)/libexif/arm64/lib -lexif
 CLIB                += -L$(THIRD_PARTY_PATH)/live/arm64/lib -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
-
+CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
 
 # install
 INSTALL_TARGET      := $(TARGET)

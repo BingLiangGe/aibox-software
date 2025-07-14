@@ -23,6 +23,25 @@ public:
     CSysUtils(AX_VOID) = default;
     ~CSysUtils(AX_VOID) = default;
 
+    static AX_BOOL GetUID(AX_CHAR* szUid, AX_U32 nSize) {
+        if (nullptr == szUid || 0 == nSize) {
+            return AX_FALSE;
+        }
+
+        constexpr AX_CHAR DEV_PATH[] = "/proc/ax_proc/uid";
+        FILE* pFile = NULL;
+        pFile = fopen(DEV_PATH, "r");
+        if (pFile) {
+            fread(&szUid[0], nSize, 1, pFile);
+            fclose(pFile);
+        } else {
+            LOG_MM_E(SYSUTILS, "open %s fail", DEV_PATH);
+            return AX_FALSE;
+        }
+
+        return AX_TRUE;
+    }
+
     static AX_BOOL GetBoardID(AX_CHAR* szBoardID, AX_U32 nSize) {
         if (nullptr == szBoardID || 0 == nSize) {
             return AX_FALSE;

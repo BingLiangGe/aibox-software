@@ -19,10 +19,6 @@
 #include "ElapsedTimer.hpp"
 #include "GlobalDef.h"
 #include "make_unique.hpp"
-#ifdef __SLT__
-#include "AXExport.h"
-#include "ax_test_api.h"
-#endif
 
 static AX_VOID DisableDynamicMallocShrink(AX_S32 nKB) {
     printf("%s to %d KB\n", __func__, nKB);
@@ -31,18 +27,6 @@ static AX_VOID DisableDynamicMallocShrink(AX_S32 nKB) {
 
 static bool gIsRunning = false;
 
-#ifdef __SLT__
-CBoxBuilder *gBoxApp = NULL;
-EXPORT_API int BoxDemo_SLT_Stop(void) {
-    if (gBoxApp) {
-        gBoxApp->StopAllStreams();
-    }
-
-    return 0;
-}
-
-EXPORT_API int BoxDemo_SLT_Entry(int argc, const cmd_args *argv) {
-#else
 static int gExitCount = 0;
 static void exit_handler(int s) {
     printf("\n====================== Caught signal: %d ======================\n", s);
@@ -69,7 +53,7 @@ int main(int argc, char const *argv[]) {
     signal(SIGINT, exit_handler);
     signal(SIGQUIT, exit_handler);
     ignore_sig_pipe();
-#endif
+
     AX_MTRACE_ENTER(BoxDemo);
 
     DisableDynamicMallocShrink(128);
@@ -80,10 +64,6 @@ int main(int argc, char const *argv[]) {
             perror("create box build fail");
             return 1;
         }
-
-#ifdef __SLT__
-        gBoxApp = pApp.get();
-#endif
 
         if (!pApp->Start()) {
             return 1;
@@ -106,9 +86,7 @@ int main(int argc, char const *argv[]) {
             // }
         }
 
-    #ifndef __SLT__
         pApp->StopAllStreams();
-    #endif
 
         pApp->WaitDone();
 

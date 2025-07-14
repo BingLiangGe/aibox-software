@@ -62,6 +62,40 @@ protected:
     AX_VOID FreeTimestampBufs(AX_VOID);
 #endif
 
+    AX_VOID OnSignalMessage(const char* type, const char* msg, const uint32_t size, void* context, bool online = false);
+
+private:
+    AX_VOID onLogin(const std::string& account, const std::string& password);
+    AX_VOID onModifyPassword(const std::string& account, const std::string& old_password, const std::string& new_password);
+    AX_VOID onLogout();
+
+    AX_VOID onBoxGetStatus();
+    AX_VOID onBoxGetVersion();
+    AX_VOID onBoxRestartService();
+    AX_VOID onBoxAppInstall();
+    AX_VOID onBoxFirmwareInstall();
+    AX_VOID onBoxReboot();
+    AX_VOID onBoxSyncSystemTime();
+
+    AX_VOID onDevicesGetList();
+    AX_VOID onDeviceAdd();
+    AX_VOID onDeviceUpdate();
+    AX_VOID onDeviceRemove();
+    AX_VOID onDeviceGetMessageList();
+    AX_VOID onDeviceRemoveMessage();
+    AX_VOID onDeviceStart();
+    AX_VOID onDeviceStop();
+
+    AX_VOID onCreateFaceFolder();
+    AX_VOID onUpdateFaceFolder();
+    AX_VOID onRemoveFaceFolder();
+    AX_VOID onGetFaceFolderList();
+
+    AX_VOID onCreateFace();
+    AX_VOID onUpdateFace();
+    AX_VOID onRemoveFace();
+    AX_VOID onGetFaceList();
+
 protected:
     CBoxAppSys m_sys;
     AX_U32 m_nDecodeGrpCount{0};
