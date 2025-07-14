@@ -22,6 +22,7 @@ OUTPUT              := $(TARGET_OUT_PATH)/obj
 # source
 SRCS                :=
 SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
+                       $(wildcard $(SRC_PATH)/component/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/rtsp/AXRTSPClient.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/rtsp/RtspDamon.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/vdec/*.cpp) \
@@ -43,6 +44,7 @@ SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
                        $(COMMON_SRC_PATH)/utils/TimestampHelper.cpp
 
 CINCLUDE            := -I$(SRC_PATH) \
+                       -I$(SRC_PATH)/component \
                        -I$(COMMON_SRC_PATH)/header \
                        -I$(COMMON_SRC_PATH)/rtsp \
 					   -I$(COMMON_SRC_PATH)/vdec \
@@ -68,7 +70,8 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/groupsock \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/liveMedia \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
-                       -I$(THIRD_PARTY_PATH)/rtc/arm64/include
+                       -I$(THIRD_PARTY_PATH)/rtc/arm64/include \
+                       -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -120,6 +123,7 @@ CLIB                += -L$(THIRD_PARTY_PATH)/mp4/arm64/lib -l:libmp4.a
 CLIB                += -L$(THIRD_PARTY_PATH)/libexif/arm64/lib -lexif
 CLIB                += -L$(THIRD_PARTY_PATH)/live/arm64/lib -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
 CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
+CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
 
 # install
 INSTALL_TARGET      := $(TARGET)

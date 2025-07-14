@@ -29,8 +29,9 @@
 #include "vo_observer.hpp"
 #include "make_unique.hpp"
 #include "loong_rtc_sdk.h"
+#include "database.hpp"
 
-#define BOX "BOX"
+#define TAG "AIBOX"
 using namespace std;
 
 #define VDEC_CHN0 0
@@ -44,10 +45,18 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
 
     CBoxConfig *pConfig = CBoxConfig::GetInstance();
     if (!pConfig->Init()) {
-        LOG_M_E(BOX, "%s: load box config file fail", __func__);
+        LOG_M_E(TAG, "%s: load box config file fail", __func__);
         return AX_FALSE;
     }
 
+    // init database
+    Database *pDatabase = Database::GetInstance();
+    if (pDatabase && !pDatabase->Init("./aibox.db")) {
+        LOG_MM_E(TAG, "init database failed.");
+        return AX_FALSE;
+    }
+
+    // init loong rtc sdk
     AX_CHAR szUID[32] = {0};
     if (!CSysUtils::GetUID(szUID, 32)) {
         return AX_FALSE;
@@ -67,7 +76,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         }
     };
     if (!SdkInit(&config, &callback, this)) {
-        LOG_M_E(BOX, "SdkInit failed");
+        LOG_M_E(TAG, "SdkInit failed");
         return AX_FALSE;
     }
 
@@ -79,18 +88,18 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
 
     if (dispVoConfig.bRecord && dispVoConfig.bOnlineMode) {
         dispVoConfig.bOnlineMode = AX_FALSE;
-        LOG_M_C(BOX, ">>>>>>>>>>>>> recorder must set vo to offline mode <<<<<<<<<<<<<<");
+        LOG_M_C(TAG, ">>>>>>>>>>>>> recorder must set vo to offline mode <<<<<<<<<<<<<<");
     }
 
     m_nDecodeGrpCount = streamConfig.nDecodeGrps;
     if (m_nDecodeGrpCount >= MAX_VO_CHN_NUM) {
         m_nDecodeGrpCount = (dispVoConfig.bShowLogo) ? (MAX_VO_CHN_NUM - 1) : MAX_VO_CHN_NUM;
-        LOG_M_E(BOX, "%s: configured %d decoded videos, but %d videos are actived", __func__, streamConfig.nDecodeGrps, m_nDecodeGrpCount);
+        LOG_M_E(TAG, "%s: configured %d decoded videos, but %d videos are actived", __func__, streamConfig.nDecodeGrps, m_nDecodeGrpCount);
         streamConfig.nDecodeGrps = m_nDecodeGrpCount;
     }
 
     if (dispVoConfig.nDevId < 0) {
-        LOG_M_E(BOX, "HDMI main device id invalid, please check [DISPC] of box.conf");
+        LOG_M_E(TAG, "HDMI main device id invalid, please check [DISPC] of box.conf");
         return AX_FALSE;
     }
 
@@ -150,7 +159,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         AX_U32 nMinW = std::max(detectConfig.nW, m_disp->GetVideoLayout()[0].u32Width);
         AX_U32 nMinH = std::max(detectConfig.nH, m_disp->GetVideoLayout()[0].u32Height);
         if (stream.nWidth < nMinW || stream.nHeight < nMinH) {
-            LOG_M_E(BOX, "width %d x height %d of stream < %s > is not supported, please change video which at least > %d x %d",
+            LOG_M_E(TAG, "width %d x height %d of stream < %s > is not supported, please change video which at least > %d x %d",
                     stream.nWidth, stream.nHeight, stream.strPath.c_str(), nMinW, nMinH);
             return AX_FALSE;
         }
@@ -245,7 +254,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
                     }
                 }
             } else {
-                LOG_M_E(BOX, "Invalid dual-screen display mode. mode=%d", __func__, dispVoConfig_1.nDispType);
+                LOG_M_E(TAG, "Invalid dual-screen display mode. mode=%d", __func__, dispVoConfig_1.nDispType);
                 return AX_FALSE;
             }
         } else {
@@ -288,7 +297,7 @@ AX_BOOL CBoxBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
             return AX_FALSE;
         }
 
-        LOG_M_C(BOX, "stream %d: %s", i, stAttr.strPath.c_str());
+        LOG_M_C(TAG, "stream %d: %s", i, stAttr.strPath.c_str());
     }
 
     if (!streamConfig.strSataPath.empty()) {
@@ -333,7 +342,7 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
 
             fbLayer = 0;
         } else {
-            LOG_MM_W(BOX, "unsupport fb configuration");
+            LOG_MM_W(TAG, "unsupport fb configuration");
             dispVoConfig.bShowFB = AX_FALSE;
         }
     }
@@ -341,13 +350,13 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
     if (AX_DISPDEV_TYPE::PRIMARY == enDispDev) {
         m_disp = make_unique<CVo>();
         if (!m_disp) {
-            LOG_M_E(BOX, "%s: create display instance fail", __func__);
+            LOG_M_E(TAG, "%s: create display instance fail", __func__);
             return AX_FALSE;
         }
     } else if (AX_DISPDEV_TYPE::SECONDARY == enDispDev) {
         m_dispSecondary = make_unique<CVo>();
         if (!m_dispSecondary) {
-            LOG_M_E(BOX, "%s: create secondary display instance fail", __func__);
+            LOG_M_E(TAG, "%s: create secondary display instance fail", __func__);
             return AX_FALSE;
         }
     }
@@ -382,7 +391,7 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
         }
         m_dispObserver = CObserverMaker::CreateObserver<CVoObserver>(m_disp.get(), DISPVO_CHN);
         if (!m_dispObserver) {
-            LOG_M_E(BOX, "%s: create display observer instance fail", __func__);
+            LOG_M_E(TAG, "%s: create display observer instance fail", __func__);
             return AX_FALSE;
         }
     } else if (AX_DISPDEV_TYPE::SECONDARY == enDispDev) {
@@ -391,7 +400,7 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
         }
         m_dispObserverSecondary = CObserverMaker::CreateObserver<CVoObserver>(m_dispSecondary.get(), DISPVO_CHN);
         if (!m_dispObserverSecondary) {
-            LOG_M_E(BOX, "%s: create display observer instance fail", __func__);
+            LOG_M_E(TAG, "%s: create display observer instance fail", __func__);
             return AX_FALSE;
         }
     }
@@ -401,7 +410,7 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
 AX_BOOL CBoxBuilder::InitDispRecorder(const string &strRecordPath, AX_S32 nMaxRecordSize, AX_BOOL bMP4) {
     m_dispRecorder = make_unique<CBoxRecorder>();
     if (!m_dispRecorder) {
-        LOG_M_E(BOX, "%s: create record instance fail", __func__);
+        LOG_M_E(TAG, "%s: create record instance fail", __func__);
         return AX_FALSE;
     }
 
@@ -435,7 +444,7 @@ AX_BOOL CBoxBuilder::InitDispRecorder(const string &strRecordPath, AX_S32 nMaxRe
 
     /* link from vo draw layer to venc */
     m_linker.Link({AX_ID_VO, (AX_S32)m_disp->GetVideoLayer(), 0}, {AX_ID_VENC, (AX_S32)conf.veChn, 0});
-    LOG_M_N(BOX, "enable recording, save path %s", strRecordPath.c_str());
+    LOG_M_N(TAG, "enable recording, save path %s", strRecordPath.c_str());
 
     return AX_TRUE;
 }
@@ -446,7 +455,7 @@ AX_BOOL CBoxBuilder::InitDispatcher(const string &strFontPath, AX_U32 nDispType)
     for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
         m_arrDispatcher[i] = make_unique<CDispatcher>();
         if (!m_arrDispatcher[i]) {
-            LOG_M_E(BOX, "%s: create dispatcher %d instance fail", __func__, i);
+            LOG_M_E(TAG, "%s: create dispatcher %d instance fail", __func__, i);
             return AX_FALSE;
         } else {
             if (m_dispObserverSecondary) {
@@ -468,7 +477,7 @@ AX_BOOL CBoxBuilder::InitDispatcher(const string &strFontPath, AX_U32 nDispType)
 
         m_arrDispatchObserver[i] = CObserverMaker::CreateObserver<CDispatchObserver>(m_arrDispatcher[i].get(), DISPVO_CHN);
         if (!m_arrDispatchObserver[i]) {
-            LOG_M_E(BOX, "%s: create dispatch %d observer instance fail", __func__, i);
+            LOG_M_E(TAG, "%s: create dispatch %d observer instance fail", __func__, i);
             return AX_FALSE;
         }
     }
@@ -479,7 +488,7 @@ AX_BOOL CBoxBuilder::InitDispatcher(const string &strFontPath, AX_U32 nDispType)
 AX_BOOL CBoxBuilder::InitDetector(const DETECT_CONFIG_T &detectConfig) {
     m_detect = make_unique<CDetector>();
     if (!m_detect) {
-        LOG_M_E(BOX, "%s: create detector instance fail", __func__);
+        LOG_M_E(TAG, "%s: create detector instance fail", __func__);
         return AX_FALSE;
     }
 
@@ -502,7 +511,7 @@ AX_BOOL CBoxBuilder::InitDetector(const DETECT_CONFIG_T &detectConfig) {
 
     m_detectObserver = CObserverMaker::CreateObserver<CDetectObserver>(m_detect.get(), DETECT_CHN);
     if (!m_detectObserver) {
-        LOG_M_E(BOX, "%s: create detect observer fail", __func__);
+        LOG_M_E(TAG, "%s: create detect observer fail", __func__);
         return AX_FALSE;
     }
 
@@ -512,7 +521,7 @@ AX_BOOL CBoxBuilder::InitDetector(const DETECT_CONFIG_T &detectConfig) {
 AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
     m_vdec = make_unique<CVideoDecoder>();
     if (!m_vdec) {
-        LOG_M_E(BOX, "%s: create vidoe decoder instance instance fail", __func__);
+        LOG_M_E(TAG, "%s: create vidoe decoder instance instance fail", __func__);
         return AX_FALSE;
     }
 
@@ -657,7 +666,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
 
             if (0 == streamConfig.nUserPool) {
                 CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, streamConfig.nChnDepth[j]);
-                LOG_M_N(BOX, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
+                LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
             } else {
                 AX_POOL_CONFIG_T stPoolConfig;
                 memset(&stPoolConfig, 0, sizeof(stPoolConfig));
@@ -676,7 +685,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
                     return AX_FALSE;
                 }
 
-                LOG_M_C(BOX, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
+                LOG_M_C(TAG, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
                         stPoolConfig.BlkCnt, vdGrp, j);
             }
         }
@@ -752,7 +761,7 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
                 return AX_FALSE;
             }
         } else {
-            LOG_M_E(BOX, "%s: >>>>>>>>>>>>>>>> DISP module is disabled <<<<<<<<<<<<<<<<<<<<<", __func__);
+            LOG_M_E(TAG, "%s: >>>>>>>>>>>>>>>> DISP module is disabled <<<<<<<<<<<<<<<<<<<<<", __func__);
         }
 
         if (m_dispSecondary) {
@@ -778,7 +787,7 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
                 return AX_FALSE;
             }
         } else {
-            LOG_M_E(BOX, "%s: >>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<", __func__);
+            LOG_M_E(TAG, "%s: >>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<", __func__);
             return AX_FALSE;
         }
 
@@ -928,11 +937,11 @@ AX_BOOL CBoxBuilder::CheckDiskSpace(const STREAM_CONFIG_T &streamConfig) {
     AX_U64 nNeedSpace = streamConfig.nMaxSpaceSize * TOTAL_STREAM_COUNT;
     AX_U64 nFreeSpace = CDiskHelper::GetFreeSpaceSize(streamConfig.strSataPath.c_str());
 
-    LOG_M_C(BOX, "free space %lld(%lld MB), used space %lld(%lld MB), need space %lld(%lld MB)", nFreeSpace, nFreeSpace >> 20, nUsedSpace,
+    LOG_M_C(TAG, "free space %lld(%lld MB), used space %lld(%lld MB), need space %lld(%lld MB)", nFreeSpace, nFreeSpace >> 20, nUsedSpace,
             nUsedSpace >> 20, nNeedSpace, nNeedSpace >> 20);
 
     if ((nFreeSpace + nUsedSpace) < nNeedSpace) {
-        LOG_M_E(BOX, "no enough space to save, free %lld(%lld MB) + used space %lld(%lld MB), < %lld(%lld MB)", nFreeSpace,
+        LOG_M_E(TAG, "no enough space to save, free %lld(%lld MB) + used space %lld(%lld MB), < %lld(%lld MB)", nFreeSpace,
                 nFreeSpace >> 20, nUsedSpace, nUsedSpace >> 20, nNeedSpace, nNeedSpace >> 20);
         return AX_FALSE;
     }
@@ -945,7 +954,7 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
     sprintf(name, "/dev/fb%d", fb);
     AX_S32 fd = open(name, O_RDWR);
     if (fd < 0) {
-        LOG_MM_E(BOX, "open %s fail, %s", name, strerror(errno));
+        LOG_MM_E(TAG, "open %s fail, %s", name, strerror(errno));
         return AX_FALSE;
     }
 
@@ -956,7 +965,7 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
         struct fb_fix_screeninfo fsc = {0};
         ret = ioctl(fd, FBIOGET_VSCREENINFO, &vsc);
         if (ret < 0) {
-            LOG_MM_E(BOX, "get VSCREENINFO fail, %s", strerror(errno));
+            LOG_MM_E(TAG, "get VSCREENINFO fail, %s", strerror(errno));
             break;
         }
 
@@ -971,20 +980,20 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
         vsc.bits_per_pixel = 32; /* ARGB888 */
         ret = ioctl(fd, FBIOPUT_VSCREENINFO, &vsc);
         if (ret < 0) {
-            LOG_MM_E(BOX, "put VSCREENINFO fail, %s", strerror(errno));
+            LOG_MM_E(TAG, "put VSCREENINFO fail, %s", strerror(errno));
             break;
         }
 
         ret = ioctl(fd, FBIOGET_FSCREENINFO, &fsc);
         if (AX_SUCCESS != ret) {
-            LOG_MM_E(BOX, "get FSCREENINFO, %s", strerror(errno));
+            LOG_MM_E(TAG, "get FSCREENINFO, %s", strerror(errno));
             break;
         }
 
         size_t sz = vsc.xres * vsc.yres * vsc.bits_per_pixel / 8;
         AX_U8 *buf = (AX_U8 *)mmap(0, sz, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
         if (!buf) {
-            LOG_MM_E(BOX, "mmap %d fail, %s", sz, strerror(errno));
+            LOG_MM_E(TAG, "mmap %d fail, %s", sz, strerror(errno));
             break;
         } else {
             memset(buf, 0, sz);
@@ -1007,7 +1016,7 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
 
         ret = munmap(buf, sz);
         if (AX_SUCCESS != ret) {
-            LOG_MM_E(BOX, "munmap %p, %s", buf, strerror(errno));
+            LOG_MM_E(TAG, "munmap %p, %s", buf, strerror(errno));
             break;
         }
 
@@ -1021,7 +1030,7 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
 }
 
 AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const uint32_t size, void* context, bool online/* = false*/) {
-    LOG_M_C(BOX, "Received signal message type: %s, msg: %s, online: %s", type, msg, (online ? "true" : "false"));
+    LOG_M_C(TAG, "Received signal message type: %s, msg: %s, online: %s", type, msg, (online ? "true" : "false"));
 
     std::string msg_type(type);
     if (msg_type == "LOGIN") {
