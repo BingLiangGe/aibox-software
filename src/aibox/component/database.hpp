@@ -9,15 +9,44 @@
 #include <string>
 
 typedef struct {
-    std::string channel_id;
-    std::string channel_name;
-    std::string channel_rtsp_url;
-
-    int32_t channel_status; // 0: stopped, 1: running, 2: error
-
+    std::string device_id;
+    std::string device_name;
+    std::string rtsp_url;
+    int32_t device_status; // 0: stopped, 1: running, 2: error
     std::string create_time;
     std::string update_time;
-} CHANNEL_ITEM_T;
+} DEVICE_ITEM_T;
+
+typedef struct {
+    std::string device_id;
+    std::string device_name;
+    std::string message_type;
+    std::string message_content;
+    std::string image_path;
+    std::string create_time;
+} DEVICE_MESSAGE_ITEM_T;
+
+typedef struct {
+    std::string folder_id;
+    std::string folder_name;
+    int32_t face_count;
+    std::string create_time;
+    std::string update_time;
+} FACE_FOLDER_ITEM_T;
+
+typedef struct {
+    std::string face_id;
+    std::string folder_id;
+    std::string name;
+    int32_t gender;
+    int32_t age;
+    std::string phone;
+    std::string image_path;
+    int32_t blacklist; // 0: not in blacklist, 1: in blacklist
+    std::vector<float> feature; // face feature data
+    std::string create_time;
+    std::string update_time;
+} FACE_ITEM_T;
 
 /**
  * @brief
@@ -34,7 +63,28 @@ public:
 
     bool CheckUser(const std::string& account, const std::string& password);
     bool ModifyPassword(const std::string& account, const std::string& old_password, const std::string& new_password);
-    std::vector<CHANNEL_ITEM_T> GetChannelList();
+    
+    std::vector<DEVICE_ITEM_T> GetDeviceList();
+    DEVICE_ITEM_T GetDeviceById(std::string device_id);
+    bool AddDevice(const DEVICE_ITEM_T& item);
+    bool UpdateDevice(const DEVICE_ITEM_T& item);
+    bool RemoveDevice(const std::string& device_id);
+
+    std::vector<DEVICE_MESSAGE_ITEM_T> GetDeviceMessageList();
+    bool AddDeviceMessage(const DEVICE_MESSAGE_ITEM_T& item);
+    bool RemoveDeviceMessage(const std::vector<std::string> ids);
+
+    std::vector<FACE_FOLDER_ITEM_T> GetFaceFolderList();
+    FACE_FOLDER_ITEM_T GetFaceFolderById(const std::string& folder_id);
+    bool AddFaceFolder(const FACE_FOLDER_ITEM_T& item);
+    bool UpdateFaceFolder(const FACE_FOLDER_ITEM_T& item);
+    bool RemoveFaceFolder(const std::string& folder_id);
+
+    std::vector<FACE_ITEM_T> GetFaceListByFolderId(const std::string& folder_id);
+    FACE_ITEM_T GetFaceById(const std::string& face_id);
+    bool AddFace(const FACE_ITEM_T& item);
+    bool UpdateFace(const FACE_ITEM_T& item);
+    bool RemoveFace(const std::string& face_id);
 
 protected:
 

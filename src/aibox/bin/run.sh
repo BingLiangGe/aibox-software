@@ -3,7 +3,7 @@
 cur_path=$(cd "$(dirname $0)";pwd)
 cd $cur_path
 
-process="boxdemo"
+process=aibox
 pid=$(pidof ${process})
 if [ $pid ]; then
   echo "${process} is already running, please check the process(pid: $pid) first."
@@ -25,7 +25,7 @@ else
 fi
 
 # mount video
-mount_video=1
+mount_video=0
 
 # set vdec log to error
 export VDEC_LOG_LEVEL=3
@@ -50,6 +50,8 @@ export APP_LOG_LEVEL=3
 
 # VB debug
 export TIMESTAMP_APP_BUF_NUM=20
+
+export LD_LIBRARY_PATH="/opt/lib":$LD_LIBRARY_PATH
 
 # force to change decoded fps
 # VDEC_GRPX_DECODED_FPS which X is VDEC group number started with 0

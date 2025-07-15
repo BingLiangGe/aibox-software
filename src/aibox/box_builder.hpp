@@ -77,12 +77,14 @@ private:
     AX_VOID onBoxReboot();
     AX_VOID onBoxSyncSystemTime();
 
-    AX_VOID onDevicesGetList();
+    AX_VOID onDeviceGetList();
     AX_VOID onDeviceAdd();
     AX_VOID onDeviceUpdate();
     AX_VOID onDeviceRemove();
+
     AX_VOID onDeviceGetMessageList();
     AX_VOID onDeviceRemoveMessage();
+    
     AX_VOID onDeviceStart();
     AX_VOID onDeviceStop();
 

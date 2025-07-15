@@ -1078,7 +1078,7 @@ AX_VOID CBoxBuilder::onBoxSyncSystemTime() {
 
 }
 
-AX_VOID CBoxBuilder::onDevicesGetList() {
+AX_VOID CBoxBuilder::onDeviceGetList() {
 
 }
 
