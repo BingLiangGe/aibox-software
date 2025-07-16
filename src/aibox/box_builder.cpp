@@ -20,6 +20,7 @@
 #include <algorithm>
 #include "SysUtils.hpp"
 #include "AXPoolManager.hpp"
+#include "ElapsedTimer.hpp"
 #include "AppLogApi.h"
 #include "detect_observer.hpp"
 #include "DiskHelper.hpp"
@@ -28,8 +29,8 @@
 #include "StreamerFactory.hpp"
 #include "vo_observer.hpp"
 #include "make_unique.hpp"
-#include "loong_rtc_sdk.h"
 #include "database.hpp"
+#include "json.h"
 
 #define TAG "AIBOX"
 using namespace std;
@@ -39,6 +40,8 @@ using namespace std;
 #define VDEC_CHN2 2
 #define DISPVO_CHN VDEC_CHN1
 #define DETECT_CHN VDEC_CHN2
+
+#define AI_BOX_VERSION "1.0.1"
 
 AX_BOOL CBoxBuilder::Init(AX_VOID) {
     m_sys.InitAppLog("BoxDemo");
@@ -64,18 +67,17 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
     std::string ax_uid(szUID);
     size_t pos = ax_uid.find(' ');
     if (pos != std::string::npos) {
-        ax_uid = ax_uid.substr(pos);
+        ax_uid = ax_uid.substr(pos + 3);
     }
     SdkConfig config;
-    sprintf(config.uid, "aibox_%s", ax_uid.c_str());
-    SdkCallback callback;
-    callback.OnMessage = [](const char* type, const uint8_t* data, const uint32_t size, void* pContext, bool online) {
+    sprintf(config.uid, "%s", ax_uid.c_str());
+    callback_.OnMessage = [](const char* type, const uint8_t* data, const uint32_t size, void* pContext, bool online) {
         CBoxBuilder *builder = (CBoxBuilder*)pContext;
         if (builder) {
             builder->OnSignalMessage(type, reinterpret_cast<const char*>(data), size, pContext, online);
         }
     };
-    if (!SdkInit(&config, &callback, this)) {
+    if (!SdkInit(&config, &callback_, this)) {
         LOG_M_E(TAG, "SdkInit failed");
         return AX_FALSE;
     }
@@ -1032,113 +1034,406 @@ AX_BOOL CBoxBuilder::InitFrameBuffer(AX_U32 width, AX_U32 height, AX_U8 fb) {
 AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const uint32_t size, void* context, bool online/* = false*/) {
     LOG_M_C(TAG, "Received signal message type: %s, msg: %s, online: %s", type, msg, (online ? "true" : "false"));
 
+    std::string message;
+	if (msg == nullptr || size == 0) {
+		message = "{}";
+	} else {
+		message = std::string(msg, size);
+	}
+
+    Json::Value root;
+    Json::Reader reader;
+
+    try {
+		reader.parse(message, root);
+        if (!root.isObject()) {
+            throw std::runtime_error("JSON root is not an object");
+        }
+	} catch (const std::exception& ex) {
+		SdkSendMessage(type, "invalid json string.", 400, "{}", online);
+		return;
+	}
+
     std::string msg_type(type);
     if (msg_type == "LOGIN") {
+        std::string account = root.get("account", "").asString();
+        std::string password = root.get("password", "").asString();
+        if (account.empty() || password.empty()) {
+            SdkSendMessage(type, "account or password is empty.", 400, "{}", online);
+            return;
+        }
 
+        onLogin(msg_type, account, password);
+    } else if (msg_type == "LOGOUT") {
+        onLogout(msg_type);
+    }
+
+    if (!is_login_) {
+        SdkSendMessage(type, "please login first", 400, "{}", online);
+        return;
+    }
+
+    if (msg_type == "POST_PASSWORD") {
+        std::string account = root.get("account", "").asString();
+        std::string old_password = root.get("old_password", "").asString();
+        std::string new_password = root.get("new_password", "").asString();
+        if (account.empty() || old_password.empty() || new_password.empty()) {
+            SdkSendMessage(type, "account or password is empty.", 400, "{}", online);
+            return;
+        }
+
+        onModifyPassword(msg_type, account, old_password, new_password);
+    } else if (msg_type == "GET_DEVICES_INFO") {
+        onBoxGetStatus(msg_type);
+    } else if (msg_type == "GET_DEVICE_VERSION") {
+        onBoxGetVersion(msg_type);
+    } else if (msg_type == "APP_INSTALL") {
+        std::string file_name = root.get("filename", "").asString();
+        std::string file_path = "./uploads/" + file_name;
+
+        // check if the file exists
+        if (file_name.empty() || access(file_path.c_str(), F_OK) != 0) {
+            SdkSendMessage(msg_type.c_str(), "file not found.", 404, "{}", online);
+            return;
+        }
+        onBoxAppInstall(msg_type, file_path);
+    } else if (msg_type == "FIRMWARE_INSTALL") {
+        std::string file_name = root.get("filename", "").asString();
+        std::string file_path = "./uploads/" + file_name;
+
+        // check if the file exists
+        if (file_name.empty() || access(file_path.c_str(), F_OK) != 0) {
+            SdkSendMessage(type, "file not found.", 404, "{}", online);
+            return;
+        }
+        onBoxFirmwareInstall(msg_type, file_path);
+    } else if (msg_type == "RESTART_APP_SERVICE") {
+        onBoxRestartService(msg_type);
+    } else if (msg_type == "SET_DEVICE_REBOOT") {
+        onBoxReboot(msg_type);
+    } else if (msg_type == "SYNC_SYSTEM_TIME") {
+        int32_t year = root.get("year", 2025).asInt();
+        int32_t month = root.get("month", 7).asInt();
+        int32_t day = root.get("day", 15).asInt();
+        int32_t hour = root.get("hour", 17).asInt();
+        int32_t minute = root.get("minute", 15).asInt();
+        int32_t second = root.get("second", 20).asInt();
+        onBoxSyncSystemTime(msg_type, year, month, day, hour, minute, second);
+    } else if (msg_type == "GET_DEVICES_LIST") {
+        onDeviceGetList(msg_type);
+    } else if (msg_type == "DEVICE_ADD") {
+        onDeviceAdd(msg_type);
+    } else if (msg_type == "DEVICE_UPDATE") {
+        onDeviceUpdate(msg_type);
+    } else if (msg_type == "DEVICE_REMOVE") {
+        onDeviceRemove(msg_type);
+    } else if (msg_type == "GET_DEVICE_MESSAGE_LIST") {
+        onDeviceGetMessageList(msg_type);
+    } else if (msg_type == "DELETE_DEVICE_MESSAGE") {
+        onDeviceRemoveMessage(msg_type);
+    } else if (msg_type == "START") {
+        onDeviceStart(msg_type);
+    } else if (msg_type == "STOP") {
+        onDeviceStop(msg_type);
+    } else if (msg_type == "CREATE_FACE_FOLDER") {
+        onCreateFaceFolder(msg_type);
+    } else if (msg_type == "UPDATE_FACE_FOLDER") {
+        onUpdateFaceFolder(msg_type);
+    } else if (msg_type == "REMOVE_FACE_FOLDER") {
     }
 }
 
-AX_VOID CBoxBuilder::onLogin(const std::string& account, const std::string& password) {
+AX_VOID CBoxBuilder::onLogin(const std::string& type, const std::string& account, const std::string& password) {
+    if (!Database::GetInstance()->CheckUser(account, password)) {
+        SdkSendMessage(type.c_str(), "account or password is invalid.", 401, "{}", false);
+        return;
+    }
+
+    is_login_ = true;
+
+    SdkSendMessage(type.c_str(), "login successfuly.", 200, "{}", false);
+}
+
+AX_VOID CBoxBuilder::onModifyPassword(const std::string& type, const std::string& account, const std::string& old_password, const std::string& new_password) {
+    if (!Database::GetInstance()->ModifyPassword(account, old_password, new_password)) {
+        SdkSendMessage(type.c_str(), "account or password is invalid.", 400, "{}", false);
+        return;
+    }
+
+    SdkSendMessage(type.c_str(), "modify password successfuly.", 200, "{}", false);
+}
+
+AX_VOID CBoxBuilder::onLogout(const std::string& type) {
+    is_login_ = false;
+
+    SdkSendMessage(type.c_str(), "logout successfuly.", 200, "{}", false);
+}
+
+AX_VOID CBoxBuilder::onBoxGetStatus(const std::string& type) {
+    cpu_stat_result_t cpu;
+    cpu_stat_t host_cpu_stat_ = {0};
+    mem_stat_t host_cmm_stat_ = {0};
+    mem_stat_t host_mem_stat_ = {0};
+    mem_stat_t host_mmc_stat_ = {0};
+    int host_temp = CSysUtils::GetCPUTemp();
+    int host_cpu_usage = CSysUtils::GetCPUUsage(&host_cpu_stat_, &cpu);
+    int host_cmm_usage = CSysUtils::GetCMMUsage(&host_cmm_stat_);
+    int host_mem_usage = CSysUtils::GetMEMUsage(&host_mem_stat_);
+    int host_npu_usage = CSysUtils::GetNPUUsage();
+    CSysUtils::GetMMCUsage(&host_mmc_stat_, "/");
+
+    // 创建basicList数组
+    Json::Value basicList(Json::arrayValue);
+
+    // 添加主板信息
+    Json::Value mainBoard;
+    mainBoard["name"] = "mainboard";
+    mainBoard["cpu"] = host_cpu_usage;
+    mainBoard["npu"] = host_npu_usage;
+    mainBoard["cmm"] = host_cmm_usage;
+    mainBoard["cmmTotal"] = host_cmm_stat_.total;
+    mainBoard["cmmUsed"] = host_cmm_stat_.used;
+    mainBoard["mem"] = host_mem_usage;
+    mainBoard["memTotal"] = host_mem_stat_.total;
+    mainBoard["memUsed"] = host_mem_stat_.used;
+    mainBoard["temp"] = host_temp;
+    basicList.append(mainBoard);
+
+    // // 添加设备卡信息
+    // for (int i = 0; i < device_list_.num; i++) {
+    //     char name[32] = {0};
+    //     sprintf(name, "card-%d", i + 1);
+        
+    //     Json::Value card;
+    //     card["name"] = name;
+    //     card["cpu"] = axcl_cpu_usage[i];
+    //     card["npu"] = axcl_npu_usage[i];
+    //     card["cmm"] = axcl_cmm_usage[i];
+    //     card["cmmTotal"] = axcl_cmm_stat_[i].total;
+    //     card["cmmUsed"] = axcl_cmm_stat_[i].used;
+    //     card["mem"] = axcl_mem_usage[i];
+    //     card["memTotal"] = axcl_mem_stat_[i].total;
+    //     card["memUsed"] = axcl_mem_stat_[i].used;
+    //     card["temp"] = axcl_temp[i];
+    //     basicList.append(card);
+    // }
+    
+    // 添加basic部分
+    Json::Value basic;
+    basic["name"] = "essential";
+    basic["list"] = basicList;
+
+    // 构建root对象
+    Json::Value root;
+    root["basic"] = basic;
+
+    // 添加hard部分
+    Json::Value hardList(Json::arrayValue);
+    Json::Value disk;
+    disk["id"] = 1;
+    disk["used"] = host_mmc_stat_.used;
+    disk["total"] = host_mmc_stat_.total;
+    hardList.append(disk);
+    
+    Json::Value hard;
+    hard["name"] = "hard-disk";
+    hard["list"] = hardList;
+    root["hard"] = hard;
+
+    AX_CHAR szUID[32] = {0};
+    CSysUtils::GetUID(szUID, 32);
+    std::string ax_uid(szUID);
+    size_t pos = ax_uid.find(' ');
+    if (pos != std::string::npos) {
+        ax_uid = ax_uid.substr(pos + 3);
+    }
+
+    AX_CHAR szDate[16] = {0};
+    CElapsedTimer::GetLocalDate(szDate, 16, '-');
+    AX_CHAR szTime[16] = {0};
+    CElapsedTimer::GetLocalTime(szTime, 16);
+    AX_CHAR szDataTime[32] = {0};
+    snprintf(szDataTime, 32, "%s %s", szDate, szTime);
+
+    // 添加boardInfo部分
+    Json::Value boardInfo;
+    boardInfo["guid"] = ax_uid;
+    boardInfo["autorized"] = "已授权";
+    boardInfo["appVersion"] = AI_BOX_VERSION;
+    boardInfo["boardVersion"] = CSysUtils::GetSdkVersion();
+    boardInfo["time"] = szDataTime;
+    
+    Json::Value hostDisk;
+    hostDisk["used"] = host_mmc_stat_.used;
+    hostDisk["total"] = host_mmc_stat_.total;
+    boardInfo["hostDisk"] = hostDisk;
+    
+    root["boardInfo"] = boardInfo;
+
+    Json::FastWriter fastWriter;
+    std::string msg = fastWriter.write(root);
+
+    SdkSendMessage(type.c_str(), "success", 200, msg.c_str(), false);
+}
+
+AX_VOID CBoxBuilder::onBoxGetVersion(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onModifyPassword(const std::string& account, const std::string& old_password, const std::string& new_password) {
+AX_VOID CBoxBuilder::onBoxAppInstall(const std::string& type, const std::string& file_path) {
+    // execute the installation command to capture the output
+    std::string cmd = "dpkg -i " + file_path + " 2>&1";
+    FILE *pipe = popen(cmd.c_str(), "r");
+    if (!pipe) {
+        SdkSendMessage(type.c_str(), "failed to execute install command.", 400, "{}", false);
+        return;
+    }
+
+    // read the output during the installation process
+    char buffer[128];
+    std::stringstream output_stream;
+    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+        output_stream << buffer;
+    }
+    int ret_code = pclose(pipe);
+
+    // delete the installation package whether it succeeds or fails
+    if (remove(file_path.c_str()) == 0) {
+        printf("Deb file deleted successfully.\n");
+    } else {
+        printf("Failed to delete deb file.\n");
+    }
+
+    // the result is returned to the web client
+    if (ret_code == 0) {
+        SdkSendMessage(type.c_str(), "app installed successfully.", 200, {}, false);
+    } else {
+        SdkSendMessage(type.c_str(), "app installation failed.", 400, (R"({"log":")" + output_stream.str() + R"("})").c_str(), false);
+        return;
+    }
+
+    // restart your device
+    system("reboot");
+}
+
+AX_VOID CBoxBuilder::onBoxFirmwareInstall(const std::string& type, const std::string& file_path) {
+	SdkSendMessage(type.c_str(), "firmware installed successfully.", 200, "{}", false);
+
+	// 1. copy to the var ota directory
+	std::string cmd = "/usr/bin/mv " + file_path + " /var/ota/";
+	system(cmd.c_str());
+
+	// 2. execute the upgrade script
+	system("/usr/bin/bootable.sh");
+
+	// 3. restart your device
+	system("reboot");
+}
+
+AX_VOID CBoxBuilder::onBoxRestartService(const std::string& type) {
+    SdkSendMessage(type.c_str(), "restarting aibox service ...", 200, "{}", true);
+
+    // perform an app service restart
+    system("systemctl restart aibox.service");
+}
+
+AX_VOID CBoxBuilder::onBoxReboot(const std::string& type) {
+    SdkSendMessage(type.c_str(), "rebooting aibox device ...", 200, "{}", true);
+
+    // make sure all file systems are in sync
+    sync();
+
+    // perform a system reboot
+    system("reboot");
+}
+
+AX_VOID CBoxBuilder::onBoxSyncSystemTime(const std::string& type, int32_t year, int32_t month, int32_t day, int32_t hour, int32_t minute, int32_t second) {
+    // sync system time
+    struct tm timeinfo = {};
+    timeinfo.tm_year = year - 1900; // tm_year it was from 1900
+    timeinfo.tm_mon = month - 1;    // tm_mon it s from 0
+    timeinfo.tm_mday = day;
+    timeinfo.tm_hour = hour;
+    timeinfo.tm_min = minute;
+    timeinfo.tm_sec = second;
+    time_t newtime = mktime(&timeinfo);
+	if (newtime == -1) {
+		SdkSendMessage(type.c_str(), "failed to convert tm to time_t.", 400, "{}", false);
+		return;
+	}
+
+	struct timeval tv;
+	tv.tv_sec = newtime;
+	tv.tv_usec = 0;
+
+	if (settimeofday(&tv, nullptr) == -1) {
+		SdkSendMessage(type.c_str(), "sync failed.", 400, "{}", false);
+	} else {
+		SdkSendMessage(type.c_str(), "sync success.", 200, "{}", false);
+	}
+}
+
+AX_VOID CBoxBuilder::onDeviceGetList(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onLogout() {
+AX_VOID CBoxBuilder::onDeviceAdd(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxGetStatus() {
+AX_VOID CBoxBuilder::onDeviceUpdate(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxGetVersion() {
+AX_VOID CBoxBuilder::onDeviceRemove(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxRestartService() {
+AX_VOID CBoxBuilder::onDeviceGetMessageList(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxAppInstall() {
+AX_VOID CBoxBuilder::onDeviceRemoveMessage(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxFirmwareInstall() {
+AX_VOID CBoxBuilder::onDeviceStart(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxReboot() {
+AX_VOID CBoxBuilder::onDeviceStop(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onBoxSyncSystemTime() {
+AX_VOID CBoxBuilder::onCreateFaceFolder(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceGetList() {
+AX_VOID CBoxBuilder::onUpdateFaceFolder(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceAdd() {
+AX_VOID CBoxBuilder::onRemoveFaceFolder(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceUpdate() {
+AX_VOID CBoxBuilder::onGetFaceFolderList(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceRemove() {
+AX_VOID CBoxBuilder::onCreateFace(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceGetMessageList() {
+AX_VOID CBoxBuilder::onUpdateFace(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceRemoveMessage() {
+AX_VOID CBoxBuilder::onRemoveFace(const std::string& type) {
 
 }
 
-AX_VOID CBoxBuilder::onDeviceStart() {
-
-}
-
-AX_VOID CBoxBuilder::onDeviceStop() {
-
-}
-
-AX_VOID CBoxBuilder::onCreateFaceFolder() {
-
-}
-
-AX_VOID CBoxBuilder::onUpdateFaceFolder() {
-
-}
-
-AX_VOID CBoxBuilder::onRemoveFaceFolder() {
-
-}
-
-AX_VOID CBoxBuilder::onGetFaceFolderList() {
-
-}
-
-AX_VOID CBoxBuilder::onCreateFace() {
-
-}
-
-AX_VOID CBoxBuilder::onUpdateFace() {
-
-}
-
-AX_VOID CBoxBuilder::onRemoveFace() {
-
-}
-
-AX_VOID CBoxBuilder::onGetFaceList() {
+AX_VOID CBoxBuilder::onGetFaceList(const std::string& type) {
 
 }
 

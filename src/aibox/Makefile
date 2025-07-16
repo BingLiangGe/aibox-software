@@ -71,7 +71,8 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/liveMedia \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
                        -I$(THIRD_PARTY_PATH)/rtc/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include
+                       -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include \
+                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -124,6 +125,7 @@ CLIB                += -L$(THIRD_PARTY_PATH)/libexif/arm64/lib -lexif
 CLIB                += -L$(THIRD_PARTY_PATH)/live/arm64/lib -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
 CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
 CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
+CLIB                += -L$(THIRD_PARTY_PATH)/jsoncpp/arm64/lib -ljsoncpp
 
 # install
 INSTALL_TARGET      := $(TARGET)

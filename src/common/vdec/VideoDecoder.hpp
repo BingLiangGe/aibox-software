@@ -111,6 +111,7 @@ protected:
     } VDEC_GRP_INFO_T;
 
     AX_BOOL CreateDecoder(AX_VDEC_GRP vdGrp, const VDEC_GRP_INFO_T &stGrpInfo);
+    AX_BOOL DestoryDecoder(AX_VDEC_GRP vdGrp);
 
     AX_VOID RecvThread(AX_VOID *pArg);
     AX_BOOL Notify(const CAXFrame &axFrame);

@@ -51,7 +51,7 @@ export APP_LOG_LEVEL=3
 # VB debug
 export TIMESTAMP_APP_BUF_NUM=20
 
-export LD_LIBRARY_PATH="/opt/lib":$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH="/opt/aibox":$LD_LIBRARY_PATH
 
 # force to change decoded fps
 # VDEC_GRPX_DECODED_FPS which X is VDEC group number started with 0

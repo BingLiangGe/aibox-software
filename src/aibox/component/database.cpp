@@ -48,7 +48,8 @@ bool Database::Init(const std::string& path) {
 
         // 绑定参数
         sqlite3_bind_text(stmt, 1, "admin", -1, SQLITE_STATIC);
-        sqlite3_bind_text(stmt, 2, MD5("admin").hexdigest().c_str(), -1, SQLITE_STATIC);
+        auto password = MD5("admin").hexdigest();
+        sqlite3_bind_text(stmt, 2, password.c_str(), -1, SQLITE_STATIC);
         sqlite3_bind_text(stmt, 3, "", -1, SQLITE_STATIC);
         sqlite3_bind_text(stmt, 4, "", -1, SQLITE_STATIC);
         sqlite3_bind_text(stmt, 5, "", -1, SQLITE_STATIC);
@@ -118,7 +119,7 @@ bool Database::DeInit() {
     return true;
 }
 
-bool Database::CheckUser(const std::string& account, const std::string&password) {
+bool Database::CheckUser(const std::string& account, const std::string& password) {
     int rc = SQLITE_OK;
     sqlite3_stmt *stmt = nullptr;
     if ((rc = sqlite3_prepare_v2(db_, "SELECT password FROM users WHERE account=?", -1, &stmt, nullptr)) != SQLITE_OK) {

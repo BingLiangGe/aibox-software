@@ -650,6 +650,64 @@ AX_BOOL CVideoDecoder::CreateDecoder(AX_VDEC_GRP vdGrp, const VDEC_GRP_INFO_T& s
     return AX_TRUE;
 }
 
+AX_BOOL CVideoDecoder::DestoryDecoder(AX_VDEC_GRP vdGrp) {
+    if (vdGrp >= (AX_VDEC_GRP)m_arrGrpInfo.size()) {
+        LOG_M_E(VDEC, "%s: set attr invalid vdGrp %d", __func__, vdGrp);
+        return AX_FALSE;
+    }
+
+    VDEC_GRP_INFO_T& stGrpInfo = m_arrGrpInfo[vdGrp];
+    if (!stGrpInfo.stAttr.bEnable) {
+        LOG_M_E(VDEC, "%s: not enable vdGrp %d", __func__, vdGrp);
+        return AX_FALSE;
+    }
+
+    if (stGrpInfo.bActive) {
+        //stop recv stream fistly
+        AX_VDEC_GRP_STATUS_T vdGrpStatus;
+        memset(&vdGrpStatus, 0, sizeof(vdGrpStatus));
+        AX_S32 ret = AX_VDEC_QueryStatus(vdGrp, &vdGrpStatus);
+        if (0 != ret) {
+            LOG_M_E(VDEC, "%s: AX_VDEC_QueryStatus(vdGrp %d) fail, ret = 0x%x", __func__, vdGrp, ret);
+            return AX_FALSE;
+        } else {
+            if (vdGrpStatus.bStartRecvStream) {
+                LOG_M_C(VDEC, "stop vdGrp %d +++", vdGrp);
+
+                ret = AX_VDEC_StopRecvStream(vdGrp);
+                if (0 != ret) {
+                    LOG_M_E(VDEC, "%s: AX_VDEC_StopRecvStream(vdGrp %d) fail, ret = 0x%x", __func__, vdGrp, ret);
+                    return AX_FALSE;
+                }
+
+                stGrpInfo.bStarted = AX_FALSE;
+
+                if (!ResetGrp(vdGrp)) {
+                    return AX_FALSE;
+                }
+            }
+        }
+
+        // destory goup
+        for (AX_U32 i = 0; i < 3; ++i) {
+            ret = AX_VDEC_DestroyGrp(vdGrp);
+            if (0 == ret) {
+                break;
+            } else {
+                LOG_M_W(VDEC, "AX_VDEC_DestroyGrp(vdGrp %d) fail %d times", vdGrp, i + 1);
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        }
+        if (0 != ret) {
+            LOG_M_E(VDEC, "AX_VDEC_DestroyGrp(vdGrp %d) fail, ret = 0x%x", vdGrp, ret);
+        }
+
+        stGrpInfo.bActive = AX_FALSE;
+    }
+
+    return AX_TRUE;
+}
+
 AX_BOOL CVideoDecoder::OnRecvVideoData(AX_S32 nCookie, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) {
     AX_VDEC_GRP vdGrp = nCookie;
 #ifdef __DUMP_VDEC_NALU__
