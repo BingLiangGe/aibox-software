@@ -34,11 +34,11 @@ ifeq ($(LIB_DIR),)
 LIB_DIR		:= lib
 endif
 
-ifneq ($(INSTALL_LIB),)
-ifneq ($(wildcard $(INSTALL_LIB)),)
-MV_TARGET := $(INSTALL_LIB)
-endif
-endif
+# ifneq ($(INSTALL_LIB),)
+# ifneq ($(wildcard $(INSTALL_LIB)),)
+# MV_TARGET := $(INSTALL_LIB)
+# endif
+# endif
 
 define BUILD_STATIC_LIB
 	$(if $(wildcard $@),@$(RM) $@)
