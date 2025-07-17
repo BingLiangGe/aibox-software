@@ -128,9 +128,14 @@ CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
 CLIB                += -L$(THIRD_PARTY_PATH)/jsoncpp/arm64/lib -ljsoncpp
 
 # install
+INSTALL_DIR         := $(ROOTFS_TARGET_PATH)/bin/aibox
 INSTALL_TARGET      := $(TARGET)
 INSTALL_TARGET      += $(DEMO_BIN_PATH)/*
-INSTALL_DIR         := $(ROOTFS_TARGET_PATH)/bin/aibox
+
+# lib
+MOD_TARGET_PATH := $(ROOTFS_TARGET_PATH)/bin/aibox
+INSTALL_LIB     := $(THIRD_PARTY_PATH)/rtc/arm64/lib/libloongrtcsdk.so
+INSTALL_LIB     += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/libsqlite3.*
 
 # link
 LINK = $(CC)
