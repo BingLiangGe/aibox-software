@@ -103,11 +103,11 @@ private:
 protected:
     CBoxAppSys m_sys;
     AX_U32 m_nDecodeGrpCount{0};
-    std::unique_ptr<CVideoDecoder> m_vdec;
     std::unique_ptr<CDetector> m_detect;
     IObserverUniquePtr m_detectObserver;
     std::vector<IStreamerHandlerPtr> m_arrStreamer;
     std::vector<std::unique_ptr<CStreamRecorder>> m_sataWritter;
+    std::vector<std::unique_ptr<CVideoDecoder>> m_arrDecoder;
     std::unique_ptr<CBoxRecorder> m_dispRecorder;
 
     std::vector<std::unique_ptr<CDispatcher>> m_arrDispatcher;

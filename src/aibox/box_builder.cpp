@@ -190,6 +190,8 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         m_arrDispatchObserver.clear();
     }
 
+    CDecodeTask::GetInstance()->Start();
+
     /* [7]: Init video decoder */
     streamConfig.nChnW[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Width;
     streamConfig.nChnH[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Height;
@@ -200,10 +202,9 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
     }
 
     for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
-        VDEC_GRP_ATTR_T tGrpAttr;
-        m_vdec->GetGrpAttr(i, tGrpAttr);
+        VDEC_ATTR_T tGrpAttr = m_arrDecoder[i]->GetAttr();
 
-        AX_U32 nFps = (AX_VDEC_DISPLAY_MODE_PREVIEW == tGrpAttr.eDecodeMode) ? 0 : tGrpAttr.nFps;
+        AX_U32 nFps = (AX_VDEC_DISPLAY_MODE_PREVIEW == tGrpAttr.enDecodeMode) ? 0 : tGrpAttr.nFps;
 
         if (m_dispSecondary) {
             if (1 /* DIFF */ == nDispType) {
@@ -521,24 +522,18 @@ AX_BOOL CBoxBuilder::InitDetector(const DETECT_CONFIG_T &detectConfig) {
 }
 
 AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
-    m_vdec = make_unique<CVideoDecoder>();
-    if (!m_vdec) {
-        LOG_M_E(TAG, "%s: create vidoe decoder instance instance fail", __func__);
-        return AX_FALSE;
-    }
-
+    LOG_M_C(TAG, "++++++++++++++++++++++++++++++++");
     const COMPRESS_CONFIG_T fbc = CBoxConfig::GetInstance()->GetCompressConfig();
     const DETECT_CONFIG_T &detCfg = CBoxConfig::GetInstance()->GetDetectConfig();
 
-    vector<VDEC_GRP_ATTR_T> arrVdGrps(m_nDecodeGrpCount);
+    m_arrDecoder.resize(m_nDecodeGrpCount);
     for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
         const STREAMER_INFO_T &stInfo = m_arrStreamer[i]->GetStreamInfo();
 
-        VDEC_GRP_ATTR_T tGrpAttr;
-        tGrpAttr.bEnable = AX_TRUE;
+        VDEC_ATTR_T tGrpAttr;
         tGrpAttr.enCodecType = stInfo.eVideoType;
-        tGrpAttr.nMaxWidth = ALIGN_UP(streamConfig.nMaxGrpW, 16);  /* H264 MB 16x16 */
-        tGrpAttr.nMaxHeight = ALIGN_UP(streamConfig.nMaxGrpH, 16); /* H264 MB 16x16 */
+        tGrpAttr.nWidth = ALIGN_UP(streamConfig.nMaxGrpW, 16);  /* H264 MB 16x16 */
+        tGrpAttr.nHeight = ALIGN_UP(streamConfig.nMaxGrpH, 16); /* H264 MB 16x16 */
 
         if (0 == streamConfig.nDefaultFps || STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
             /* if default fps is 0 or RTSP, fps is parsed by streamer */
@@ -562,15 +557,15 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
 
         if (STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
             /* RTSP: always preview + frame mode */
-            tGrpAttr.eDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
+            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
             tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
-            tGrpAttr.nMaxStreamBufSize = tGrpAttr.nMaxWidth * tGrpAttr.nMaxHeight * 3 / 2;
+            tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
         } else {
             /* FILE: playback + frame or stream mode according configuration */
-            tGrpAttr.eDecodeMode = AX_VDEC_DISPLAY_MODE_PLAYBACK;
+            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PLAYBACK;
             if (0 == streamConfig.nInputMode) {
                 tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
-                tGrpAttr.nMaxStreamBufSize = tGrpAttr.nMaxWidth * tGrpAttr.nMaxHeight * 3 / 2;
+                tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
             } else {
                 tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_STREAM;
                 tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxStreamBufSize;
@@ -578,45 +573,47 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
         }
 
         for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
-            AX_VDEC_CHN_ATTR_T &tChnAttr = tGrpAttr.stChnAttr[j];
+            VDEC_CHN_ATTR_T &tChnAttr = tGrpAttr.stChnAttr[j];
             switch (j) {
                 case VDEC_CHN0:
                     /* pp0 disable, because scaler is not support */
-                    tGrpAttr.bChnEnable[j] = AX_FALSE;
+                    tChnAttr.bEnable = AX_FALSE;
                     break;
                 case DISPVO_CHN:
                     /* pp1 scaler max. 4096x2160 */
-                    tGrpAttr.bChnEnable[j] = AX_TRUE;
-                    tChnAttr.u32PicWidth = streamConfig.nChnW[j];
-                    tChnAttr.u32PicHeight = streamConfig.nChnH[j];
-                    tChnAttr.u32FrameStride = ALIGN_UP(tChnAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                    tChnAttr.bEnable = AX_TRUE;
+                    tChnAttr.bLinked = AX_TRUE;
+                    tChnAttr.stAttr.u32PicWidth = streamConfig.nChnW[j];
+                    tChnAttr.stAttr.u32PicHeight = streamConfig.nChnH[j];
+                    tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
                     if (0 == streamConfig.nLinkMode) {
-                        tChnAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                        tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
                     } else {
-                        tChnAttr.u32OutputFifoDepth = 0;
+                        tChnAttr.stAttr.u32OutputFifoDepth = 0;
                     }
-                    tChnAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
-                    tChnAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
-                    tChnAttr.stCompressInfo.enCompressMode = (AX_COMPRESS_MODE_E)(fbc.nMode);
+                    tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                    tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                    tChnAttr.stAttr.stCompressInfo.enCompressMode = (AX_COMPRESS_MODE_E)(fbc.nMode);
                     if (AX_COMPRESS_MODE_LOSSY == fbc.nMode) {
-                        tChnAttr.stCompressInfo.u32CompressLevel = fbc.nLv;
+                        tChnAttr.stAttr.stCompressInfo.u32CompressLevel = fbc.nLv;
                     }
                     break;
                 case DETECT_CHN:
                     /* pp2 scaler max. 1920x1080 */
-                    tGrpAttr.bChnEnable[j] = (m_detect ? AX_TRUE : AX_FALSE);
-                    if (tGrpAttr.bChnEnable[j]) {
-                        tChnAttr.u32PicWidth = streamConfig.nChnW[j];
-                        tChnAttr.u32PicHeight = streamConfig.nChnH[j];
-                        tChnAttr.u32FrameStride = ALIGN_UP(tChnAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
-                        tChnAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
-                        tChnAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
-                        tChnAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
-                        tChnAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
+                    tChnAttr.bEnable = (m_detect ? AX_TRUE : AX_FALSE);
+                    if (tChnAttr.bEnable) {
+                        tChnAttr.bLinked = AX_FALSE; /* detect chn is not linked to vo */
+                        tChnAttr.stAttr.u32PicWidth = streamConfig.nChnW[j];
+                        tChnAttr.stAttr.u32PicHeight = streamConfig.nChnH[j];
+                        tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                        tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                        tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                        tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                        tChnAttr.stAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
 #ifdef __VDEC_PP_FRAME_CTRL__
                         if (detCfg.nSkipRate > 1) {
-                            tChnAttr.stOutputFrmRate.bFrmRateCtrl = AX_TRUE;
-                            tChnAttr.stOutputFrmRate.f32DstFrmRate = stInfo.nFps * 1.0 / detCfg.nSkipRate;
+                            tChnAttr.stAttr.stOutputFrmRate.bFrmRateCtrl = AX_TRUE;
+                            tChnAttr.stAttr.stOutputFrmRate.f32DstFrmRate = stInfo.nFps * 1.0 / detCfg.nSkipRate;
                         }
 #endif
                     }
@@ -626,49 +623,53 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
             }
         }
 
-        arrVdGrps[i] = move(tGrpAttr);
-    }
+        m_arrDecoder[i] = make_unique<CVideoDecoder>();
+        if (!m_arrDecoder[i]) {
+            LOG_M_E(TAG, "%s: create video decoder %d instance fail", __func__, i);
+            return AX_FALSE;
+        }
 
-    if (!m_vdec->Init(arrVdGrps)) {
-        return AX_FALSE;
+        if (!m_arrDecoder[i]->Init(tGrpAttr)) {
+            return AX_FALSE;
+        }
     }
 
     for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
         /* register vdec to streamer */
-        m_arrStreamer[i]->RegObserver(m_vdec.get());
+        m_arrStreamer[i]->RegObserver(m_arrDecoder[i].get());
 
         AX_VDEC_GRP vdGrp = (AX_VDEC_GRP)i;
 
         if (!streamConfig.nLinkMode) {
-            m_vdec->RegObserver(vdGrp, m_arrDispatchObserver[i].get());
+            m_arrDecoder[i]->RegisterObserver(DISPVO_CHN, m_arrDispatchObserver[i].get());
         }
 
         if (m_detectObserver) {
-            m_vdec->RegObserver(vdGrp, m_detectObserver.get());
+            m_arrDecoder[i]->RegisterObserver(DETECT_CHN, m_detectObserver.get());
         }
 
-        VDEC_GRP_ATTR_T tGrpAttr;
-        m_vdec->GetGrpAttr(vdGrp, tGrpAttr);
+        VDEC_ATTR_T tGrpAttr = m_arrDecoder[i]->GetAttr();
         for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
-            if (!tGrpAttr.bChnEnable[j]) {
+            if (!tGrpAttr.stChnAttr[j].bEnable) {
                 continue;
             }
 
-            AX_VDEC_CHN_ATTR_T &stChn = tGrpAttr.stChnAttr[j];
-            AX_U32 nBlkSize = CVideoDecoder::GetBlkSize(stChn.u32PicWidth, stChn.u32PicHeight, VDEC_STRIDE_ALIGN, tGrpAttr.enCodecType,
-                                                        &stChn.stCompressInfo, stChn.enImgFormat);
+            VDEC_CHN_ATTR_T &stChn = tGrpAttr.stChnAttr[j];
+            AX_U32 nBlkSize = CVideoDecoder::GetBlkSize(stChn.stAttr.u32PicWidth, stChn.stAttr.u32PicHeight, tGrpAttr.enCodecType,
+                                                        &stChn.stAttr.stCompressInfo, stChn.stAttr.enImgFormat);
 
             if (tGrpAttr.bPrivatePool) {
                 /* fixme: we should calculate blksize by SPS such as sps.frame_cropping_flags */
-                stChn.u32FrameBufSize = nBlkSize;
-                stChn.u32FrameBufCnt = streamConfig.nChnDepth[j];
-                m_vdec->SetChnAttr(vdGrp, j, stChn);
+                stChn.stAttr.u32FrameBufSize = nBlkSize;
+                stChn.stAttr.u32FrameBufCnt = streamConfig.nChnDepth[j];
+                m_arrDecoder[i]->SetChnAttr(j, stChn.stAttr);
+                LOG_M_C(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
                 continue;
             }
 
             if (0 == streamConfig.nUserPool) {
                 CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, streamConfig.nChnDepth[j]);
-                LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
+                LOG_M_C(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
             } else {
                 AX_POOL_CONFIG_T stPoolConfig;
                 memset(&stPoolConfig, 0, sizeof(stPoolConfig));
@@ -683,7 +684,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
                     return AX_FALSE;
                 }
 
-                if (!m_vdec->AttachPool(vdGrp, (AX_VDEC_CHN)j, pool)) {
+                if (!m_arrDecoder[i]->AttachPool((AX_VDEC_CHN)j, pool)) {
                     return AX_FALSE;
                 }
 
@@ -699,10 +700,13 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
         }
     }
 
+    LOG_M_C(TAG, "--------------------------------");
+
     return AX_TRUE;
 }
 
 AX_BOOL CBoxBuilder::DeInit(AX_VOID) {
+    CDecodeTask::GetInstance()->Stop();
     /* destory instances */
 #define DESTORY_INSTANCE(p) \
     do {                    \
@@ -729,7 +733,10 @@ AX_BOOL CBoxBuilder::DeInit(AX_VOID) {
     DESTORY_INSTANCE(m_disp);
     DESTORY_INSTANCE(m_dispSecondary);
     DESTORY_INSTANCE(m_detect);
-    DESTORY_INSTANCE(m_vdec);
+
+    for (auto &&m : m_arrDecoder) {
+        DESTORY_INSTANCE(m);
+    }
 
 #undef DESTORY_INSTANCE
 
@@ -784,13 +791,10 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
             }
         }
 
-        if (m_vdec) {
-            if (!m_vdec->Start()) {
+        for (auto &m : m_arrDecoder) {
+            if (!m->Start()) {
                 return AX_FALSE;
             }
-        } else {
-            LOG_M_E(TAG, "%s: >>>>>>>>>>>>>>>> VDEC module is disabled <<<<<<<<<<<<<<<<<<<<<", __func__);
-            return AX_FALSE;
         }
 
         for (auto &&m : m_sataWritter) {
@@ -847,8 +851,8 @@ AX_BOOL CBoxBuilder::WaitDone(AX_VOID) {
         m->Stop();
     }
 
-    if (m_vdec) {
-        m_vdec->Stop();
+    for (auto &&m : m_arrDecoder) {
+        m->Stop();
     }
 
     DeInit();
@@ -880,10 +884,14 @@ AX_BOOL CBoxBuilder::StopAllStreams(AX_VOID) {
             m_arrStreamer[i]->UnRegObserver(m_sataWritter[i].get());
         }
 
-        m_arrStreamer[i]->UnRegObserver(m_vdec.get());
-    }
+        m_arrStreamer[i]->UnRegObserver(m_arrDecoder[i].get());
 
-    m_vdec->UnRegAllObservers();
+        m_arrDecoder[i]->UnRegisterObserver(DISPVO_CHN, m_arrDispatchObserver[i].get());
+
+        if (m_detectObserver) {
+            m_arrDecoder[i]->UnRegisterObserver(DETECT_CHN, m_detectObserver.get());
+        }
+    }
 
     m_disp->Stop();
     if (m_dispSecondary) {

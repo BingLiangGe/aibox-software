@@ -10,160 +10,205 @@
 
 #pragma once
 #include <string.h>
+#include <atomic>
+#include <condition_variable>
 #include <list>
-#include <map>
-#include <vector>
-#include "AXFrame.hpp"
+#include <mutex>
+#include <unordered_map>
+#include "AXSingleton.h"
 #include "AXThread.hpp"
 #include "IObserver.h"
-#include "IStreamHandler.hpp"
-#if defined(__RECORD_VB_TIMESTAMP__)
-#include "TimestampHelper.hpp"
-#endif
 #include "ax_vdec_api.h"
+#include "IStreamHandler.hpp"
 
+#ifdef TEST_LATENCY
+#include "KvmVdecDef.h"
+#endif
+
+#define MAX_VDEC_GRP_NUM (AX_VDEC_MAX_GRP_NUM)
 #define MAX_VDEC_CHN_NUM (AX_VDEC_MAX_CHN_NUM)
-#define AICARD_VDEC_RESET_GRP_TRY_COUNT (3)
+#define INVALID_VDEC_GRP (-1)
+#define INVALID_VDEC_CHN (-1)
+#define NVR_VDEC_RESET_GRP_TRY_COUNT (3)
 
-typedef struct VDEC_GRP_ATTR_S {
+#ifndef CONSTEXPR
+#define CONSTEXPR constexpr
+#endif
+
+#define INFINITE (-1)
+
+/*
+    @param - AX_VDEC_CHN_ATTR_T.u32OutputFifoDepth:
+
+            = MAX(MAX(u32OutputFifoDepth, tot_buffers), AX_VDEC_MAX_FRAME_BUF_NUM(34))
+                if(no_reorder)
+                    tot_buffers = MAX(storage->active_sps->num_ref_frames,1) + 1;
+                else
+                    tot_buffers = max_dpb_size + 1;
+
+                tot_buffers += storage->n_extra_frm_buffers; // n_extra_frm_buffers = AX_VDEC_EXTRA_OUT_BUF_CNT(1)
+
+            max_dpb_size is related to max_ref_frames and vui.max_dec_frame_buffering
+
+            so if u32OutputFifoDepth = 0, then set to tot_buffers
+*/
+typedef struct VDEC_CHN_ATTR_S {
     AX_BOOL bEnable;
-    AX_PAYLOAD_TYPE_E enCodecType;
-    AX_U32 nMaxWidth;
-    AX_U32 nMaxHeight;
-    AX_U32 nFps;
-    AX_VDEC_DISPLAY_MODE_E eDecodeMode;
-    AX_VDEC_INPUT_MODE_E enInputMode;
-    AX_U32 nMaxStreamBufSize;
-    AX_BOOL bPrivatePool;
-    AX_BOOL bFramerateCtrl;
-    AX_BOOL bChnEnable[MAX_VDEC_CHN_NUM];
-    AX_VDEC_CHN_ATTR_T stChnAttr[MAX_VDEC_CHN_NUM];
-
-    VDEC_GRP_ATTR_S(AX_VOID) {
+    AX_BOOL bLinked;
+    AX_VDEC_CHN_ATTR_T stAttr;
+    VDEC_CHN_ATTR_S(AX_VOID) {
         bEnable = AX_FALSE;
-        enCodecType = PT_H264;
-        nMaxWidth = 0;
-        nMaxHeight = 0;
-        nFps = 0;
-        enInputMode = AX_VDEC_INPUT_MODE_FRAME;
-        eDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
-        nMaxStreamBufSize = 0;
-        bPrivatePool = AX_FALSE;
-        bFramerateCtrl = AX_FALSE;
-        memset(&bChnEnable, 0, sizeof(bChnEnable));
-        memset(&stChnAttr, 0, sizeof(stChnAttr));
+        bLinked = AX_FALSE;
+        stAttr = { 0 };
     }
-} VDEC_GRP_ATTR_T;
+} VDEC_CHN_ATTR_T;
 
-/**
- * @brief
- *
- */
-class CStreamCacheBuf;
+typedef struct VDEC_ATTR_S {
+    AX_VDEC_GRP vdGrp;
+    AX_PAYLOAD_TYPE_E enCodecType;
+    AX_U32 nWidth;
+    AX_U32 nHeight;
+    AX_VDEC_DISPLAY_MODE_E enDecodeMode;
+    AX_VDEC_INPUT_MODE_E enInputMode;
+    AX_VDEC_MODE_E enIPBMode;
+    AX_U32 nMaxStreamBufSize; /* if 0, equal to nWidth * nHeight * 3 / 2 */
+    AX_U32 nFps;
+    AX_BOOL bPrivatePool;
+    VDEC_CHN_ATTR_T stChnAttr[MAX_VDEC_CHN_NUM];
+    /*
+        default timeout in ms of AX_VDEC_SendStream:
+        recommend:
+        - AX_VDEC_DISPLAY_MODE_PLAYBACK: -1 (INFINITE)
+        -  AX_VDEC_DISPLAY_MODE_PREVIEW: 100
+     */
+    AX_S32 nTimeOut;
+    VDEC_ATTR_S(AX_VOID) {
+        vdGrp = INVALID_VDEC_GRP; /* INVALID_VDEC_GRP: auto allocate grp id */
+        enCodecType = PT_H264;
+        nWidth = 0;
+        nHeight = 0;
+        enDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
+        enInputMode = AX_VDEC_INPUT_MODE_FRAME;
+        enIPBMode = VIDEO_DEC_MODE_IPB;
+        nMaxStreamBufSize = 0;
+        nFps = 0;
+        bPrivatePool = AX_TRUE;
+        nTimeOut = 100;
+    }
+} VDEC_ATTR_T;
+
 class CVideoDecoder : public IStreamObserver {
 public:
-    CVideoDecoder(AX_VOID) noexcept = default;
+    static AX_U32 GetBlkSize(AX_U32 nWidth, AX_U32 nHeight, AX_PAYLOAD_TYPE_E enType,
+                             const AX_FRAME_COMPRESS_INFO_T* pstCompressInfo = nullptr,
+                             AX_IMG_FORMAT_E ePxlFmt = AX_FORMAT_YUV420_SEMIPLANAR);
 
-    /* calculate blk size of VB */
-    static AX_U32 GetBlkSize(AX_U32 nW, AX_U32 nH, AX_U32 nAlign, AX_PAYLOAD_TYPE_E enType,
-                             AX_FRAME_COMPRESS_INFO_T *pstCompressInfo = nullptr, AX_IMG_FORMAT_E ePxlFmt = AX_FORMAT_YUV420_SEMIPLANAR);
-
-    AX_BOOL Init(const std::vector<VDEC_GRP_ATTR_T> &v);
-    AX_BOOL DeInit(AX_VOID);
+    static CVideoDecoder* CreateInstance(const VDEC_ATTR_T& stAttr);
+    CVideoDecoder(AX_VOID) = default;
+    AX_BOOL Destory(AX_VOID);
 
     AX_BOOL Start(AX_VOID);
     AX_BOOL Stop(AX_VOID);
 
-    AX_BOOL AttachPool(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, AX_POOL pool);
-    AX_BOOL DetachPool(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn);
+    AX_BOOL ResetGrp(AX_S32 nTryCount = NVR_VDEC_RESET_GRP_TRY_COUNT);
 
-    AX_BOOL GetGrpAttr(AX_VDEC_GRP vdGrp, VDEC_GRP_ATTR_T &stGrpAttr) const;
-    AX_BOOL GetAllGrpAttr(std::vector<VDEC_GRP_ATTR_T> &vecGrpAttr);
-    AX_BOOL SetChnAttr(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, const AX_VDEC_CHN_ATTR_T &stChnAttr);
+    /* App is in charge of PTS */
+    AX_BOOL SendStream(const AX_U8* pStream, AX_U32 nLen, AX_U64 u64PTS, AX_U64 nPrivData = 0, AX_BOOL bSkipDisplay = AX_FALSE,
+                       AX_U64 u64UserData = 0,
+                       AX_S32 nTimeOut = INFINITE);
 
-    /* static, only can register or unregister before Start */
-    AX_BOOL RegObserver(AX_VDEC_GRP vdGrp, IObserver *pObs);
-    AX_BOOL UnRegObserver(AX_VDEC_GRP vdGrp, IObserver *pObs);
-    AX_BOOL UnRegAllObservers(AX_VOID);
+    AX_BOOL RegisterObserver(AX_S32 vdChn, IObserver* pObs);
+    AX_BOOL UnRegisterObserver(AX_S32 vdChn, IObserver* pObs);
 
-    /* stream data callback */
-    AX_BOOL OnRecvVideoData(AX_S32 nCookie, const AX_U8 *pData, AX_U32 nLen, AX_U64 nPTS) override;
-    AX_BOOL OnRecvAudioData(AX_S32 nCookie, const AX_U8 *pData, AX_U32 nLen, AX_U64 nPTS) override;
+    /* user pool, only available if VDEC_ATTR_T.bPrivatePool = AX_FALSE */
+    AX_BOOL AttachPool(AX_S32 vdChn, AX_POOL pool);
+    AX_BOOL DetachPool(AX_S32 vdChn);
 
-protected:
-    typedef struct VDEC_GRP_INFO_S {
-        AX_BOOL bActive;  /* AX_TRUE: VDEC GRP is created */
-        AX_BOOL bStarted; /* AX_TRUE: start to recv */
-        VDEC_GRP_ATTR_T stAttr;
-        AX_BOOL bLinked;  /* AX_TRUE: if one PP is linked */
+    const VDEC_ATTR_T& GetAttr(AX_VOID) const;
+    AX_VDEC_GRP GetGrpId(AX_VOID) const;
 
-#ifdef __DUMP_VDEC_NALU__
-        AX_U32 nNaluCount;
-#endif
-        VDEC_GRP_INFO_S(AX_VOID) {
-            bActive = AX_FALSE;
-            bStarted = AX_FALSE;
-            bLinked = AX_FALSE;
-#ifdef __DUMP_VDEC_NALU__
-            nNaluCount = 0;
-#endif
-        }
-    } VDEC_GRP_INFO_T;
+    /* set only available before Start */
+    AX_BOOL GetChnAttr(AX_S32 vdChn, AX_VDEC_CHN_ATTR_T& stChnAttr);
+    AX_BOOL SetChnAttr(AX_S32 vdChn, const AX_VDEC_CHN_ATTR_T& stChnAttr);
 
-    AX_BOOL CreateDecoder(AX_VDEC_GRP vdGrp, const VDEC_GRP_INFO_T &stGrpInfo);
-    AX_BOOL DestoryDecoder(AX_VDEC_GRP vdGrp);
+    AX_BOOL Init(const VDEC_ATTR_T& stAttr);
+    AX_BOOL DeInit(AX_VOID);
 
-    AX_VOID RecvThread(AX_VOID *pArg);
-    AX_BOOL Notify(const CAXFrame &axFrame);
-    AX_BOOL Send(AX_VDEC_GRP vdGrp, const AX_U8 *pData, AX_U32 nLen, AX_U64 nPTS);
-
-    AX_BOOL ResetGrp(AX_VDEC_GRP vdGrp, AX_S32 nTryCount = AICARD_VDEC_RESET_GRP_TRY_COUNT);
+public:
+    /* IStreamObserver::OnRecvStreamData */
+    AX_BOOL OnRecvVideoData(AX_S32 nCookie, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) override;
+    AX_BOOL OnRecvAudioData(AX_S32 nCookie, const AX_U8* pData, AX_U32 nLen, AX_U64 nPTS) override;
 
 protected:
+    CVideoDecoder(const CVideoDecoder&) = delete;
+    CVideoDecoder& operator=(const CVideoDecoder&) = delete;
+
+    AX_BOOL CheckAttr(const VDEC_ATTR_T& stAttr);
+
+protected:
+    VDEC_ATTR_T m_stAttr;
+    AX_VDEC_GRP m_vdGrp = {INVALID_VDEC_GRP};
     std::mutex m_mtxObs;
-    std::map<AX_VDEC_GRP, std::list<IObserver *>> m_mapObs;
-    std::vector<VDEC_GRP_INFO_T> m_arrGrpInfo;
-    CAXThread m_DecodeThread; /* receive decoded frame thread */
-
-#if defined(__RECORD_VB_TIMESTAMP__)
-    std::vector<CTimestampHelper> m_arrTimestampHelper;
-#endif
-
-    std::vector<std::unique_ptr<CStreamCacheBuf>> m_arrCacheBuf;
-    std::mutex m_mtxStop;
+    std::list<IObserver*> m_lstObs[MAX_VDEC_CHN_NUM];
+    std::atomic<AX_BOOL> m_bStarted = {AX_FALSE};
+    AX_S32 m_nLastSendCode = {0};
 };
 
-class CStreamCacheBuf {
+inline const VDEC_ATTR_T& CVideoDecoder::GetAttr(AX_VOID) const {
+    return m_stAttr;
+}
+
+inline AX_VDEC_GRP CVideoDecoder::GetGrpId(AX_VOID) const {
+    return m_vdGrp;
+}
+
+class CDecodeTask : public CAXSingleton<CDecodeTask> {
+    friend class CAXSingleton<CDecodeTask>;
+    friend class CVideoDecoder;
+
+    /* hash and equal_to for unordered_multimap */
+    struct pair_hash {
+        template <typename T1, typename T2>
+        std::size_t operator()(const std::pair<T1, T2>& p) const {
+            return std::hash<T1>{}(p.first) ^ std::hash<T2>{}(p.second);
+        }
+    };
+
+    struct pair_equal {
+        template <typename T1, typename T2>
+        bool operator()(const std::pair<T1, T2>& a, const std::pair<T1, T2>& b) const {
+            return a.first == b.first && a.second == b.second;
+        }
+    };
+
 public:
-    explicit CStreamCacheBuf(AX_U32 nCapacity) noexcept : m_nCapacity(nCapacity) {
-        if (0 == m_nCapacity) {
-            m_nCapacity = 0x200000;
-        }
-        m_buf = std::make_unique<AX_U8[]>(m_nCapacity);
-    }
+    AX_BOOL Start(AX_VOID);
+    AX_BOOL Stop(AX_VOID);
 
-    AX_BOOL Insert(const AX_U8 *pData, AX_U32 nSize) {
-        if ((nSize + m_nCurSize) <= m_nCapacity) {
-            memcpy(&m_buf[m_nCurSize], pData, nSize);
-            m_nCurSize += nSize;
-            return AX_TRUE;
-        } else {
-            return AX_FALSE;
-        }
-    }
+protected:
+    AX_VOID RegisterObserver(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, IObserver* pObs);
+    AX_VOID UnRegisterObserver(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, IObserver* pObs);
 
-    const AX_U8 *GetCacheBuf(AX_U32 &nSize) {
-        nSize = m_nCurSize;
-        m_nCurSize = 0;
-        return &m_buf[0];
-    }
-
-    AX_U32 GetCapacity(AX_VOID) const {
-        return m_nCapacity;
-    }
+    AX_VOID RegisterObservers(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, const std::list<IObserver*>& lstObs);
+    AX_VOID UnRegisterObservers(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, const std::list<IObserver*>& lstObs);
 
 private:
-    std::unique_ptr<AX_U8[]> m_buf;
-    AX_U32 m_nCapacity{0};
-    AX_U32 m_nCurSize{0};
+    CDecodeTask(AX_VOID) = default;
+
+    AX_VOID DecodingThread(AX_VOID* pArg);
+    AX_VOID WaitTask(AX_VOID);
+    AX_VOID Wakeup(AX_VOID);
+    AX_VOID RemoveObservers(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn);
+    AX_VOID OnRecvFrame(AX_VDEC_GRP vdGrp, AX_VDEC_CHN vdChn, const AX_VIDEO_FRAME_INFO_T& stVFrame);
+
+private:
+    CAXThread m_thread;
+    AX_BOOL m_bStarted = {AX_FALSE};
+    std::condition_variable m_cv;
+    std::mutex m_mtxObs;
+    std::unordered_multimap<std::pair<AX_VDEC_GRP, AX_VDEC_CHN>, IObserver*, pair_hash, pair_equal> m_mapObs;
 };
+
+inline AX_VOID CDecodeTask::Wakeup(AX_VOID) {
+    m_cv.notify_one();
+}

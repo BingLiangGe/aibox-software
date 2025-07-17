@@ -77,8 +77,6 @@ STREAM_CONFIG_T CBoxConfig::GetStreamConfig(AX_VOID) {
             }
         }
 
-        printf("chipid=%s, count=%d\n", szChipID, nCount);
-
         conf.v.resize(nCount);
         for (AX_U32 i = 1; i <= nCount; ++i) {
             AX_CHAR szKey[32];
