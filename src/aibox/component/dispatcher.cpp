@@ -37,6 +37,12 @@ AX_VOID CDispatcher::DispatchThread(AX_VOID* pArg) {
                     }
 
                     DrawBox(axFrame, fhvp);
+
+                    for (auto& m : m_lstStage) {
+                        if (m) {
+                            m->ProcessFrame(&axFrame);
+                        }
+                    }
                 }
             }
             if (m_enDispType == AX_DISP_TYPE::SRC_DIFF) {
@@ -171,6 +177,44 @@ AX_BOOL CDispatcher::UnRegObserver(IObserver* pObs) {
     }
 
     LOG_M_E(DISPATCHER, "%s: observer %p is not registed", __func__, pObs);
+    return AX_FALSE;
+}
+
+AX_BOOL CDispatcher::RegJpegStage(CAXStage* pStage) {
+    if (!pStage) {
+        LOG_M_E(DISPATCHER, "%s pStage is nil", __func__);
+        return AX_FALSE;
+    }
+
+    std::lock_guard<std::mutex> lck(m_mtxObs);
+    for (auto& m : m_lstStage) {
+        if (m == pStage) {
+            LOG_M_W(DISPATCHER, "%s: pStage %p is already registed", __func__, pStage);
+            return AX_TRUE;
+        }
+    }
+
+    m_lstStage.push_back(pStage);
+    LOG_M_I(DISPATCHER, "regist observer %p ok", __func__, pStage);
+    return AX_TRUE;
+}
+
+AX_BOOL CDispatcher::UnRegJpegStage(CAXStage* pStage) {
+    if (!pStage) {
+        LOG_M_E(DISPATCHER, "%s pStage is nil", __func__);
+        return AX_FALSE;
+    }
+
+    std::lock_guard<std::mutex> lck(m_mtxObs);
+    for (auto& m : m_lstStage) {
+        if (m == pStage) {
+            m_lstStage.remove(m);
+            LOG_M_I(DISPATCHER, "%s: unregist observer %p ok", __func__, pStage);
+            return AX_TRUE;
+        }
+    }
+
+    LOG_M_E(DISPATCHER, "%s: observer %p is not registed", __func__, pStage);
     return AX_FALSE;
 }
 

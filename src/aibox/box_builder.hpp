@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <map>
 #include "box_app_sys.hpp"
 #include "box_config.hpp"
 #include "box_recorder.hpp"
@@ -21,8 +22,12 @@
 #include "IStreamHandler.hpp"
 #include "stream_recorder.hpp"
 #include "VideoDecoder.hpp"
+#include "VideoEncoder.h"
+#include "VencObserver.h"
+#include "JpegEncoder.h"
 #include "Vo.hpp"
 #include "Linker.hpp"
+#include "database.hpp"
 #include "loong_rtc_sdk.h"
 
 using namespace boxconf;
@@ -46,11 +51,16 @@ protected:
     AX_BOOL Init(AX_VOID);
     AX_BOOL DeInit(AX_VOID);
 
+    AX_BOOL InitWebrtc();
+    AX_BOOL InitDatabase();
+
     AX_BOOL InitStreamer(const STREAM_CONFIG_T& streamConfig);
     AX_BOOL InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T& dispVoConfig, AX_U32 nChnCount);
 
-    AX_BOOL InitDispRecorder(const std::string& strRecordPath, AX_S32 nMaxRecordSize, AX_BOOL bMP4);
+    AX_BOOL InitVenc(const STREAM_CONFIG_T& streamConfig);
+    AX_BOOL InitJenc(const STREAM_CONFIG_T& streamConfig);
 
+    AX_BOOL InitDispRecorder(const std::string& strRecordPath, AX_S32 nMaxRecordSize, AX_BOOL bMP4);
     AX_BOOL InitDispatcher(const string& strFontPath, AX_U32 nDispType);
 
     AX_BOOL InitDetector(const DETECT_CONFIG_T& detectConfig);
@@ -100,18 +110,34 @@ private:
     AX_VOID onRemoveFace(const std::string& type);
     AX_VOID onGetFaceList(const std::string& type);
 
+    AX_BOOL insertStream(AX_S32 vdGrp, const std::string url);
+    AX_BOOL removeStream(AX_S32 vdGrp);
+
+    AX_BOOL initOneStreamer(AX_S32 vdGrp, const std::string& url, const STREAM_CONFIG_T& streamConfig);
+    AX_BOOL initOneVenc(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig);
+    AX_BOOL initOneDispatcher(AX_S32 vdGrp, const string &strFontPath, AX_U32 nDispType);
+    AX_BOOL initOneDetector(AX_S32 vdGrp, const DETECT_CONFIG_T& detectConfig);
+    AX_BOOL initOneDecoder(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig);
+
 protected:
     CBoxAppSys m_sys;
-    AX_U32 m_nDecodeGrpCount{0};
-    std::unique_ptr<CDetector> m_detect;
-    IObserverUniquePtr m_detectObserver;
-    std::vector<IStreamerHandlerPtr> m_arrStreamer;
-    std::vector<std::unique_ptr<CStreamRecorder>> m_sataWritter;
-    std::vector<std::unique_ptr<CVideoDecoder>> m_arrDecoder;
+    AX_U32 m_currDeviceCount{0};
+    std::vector<DEVICE_ITEM_T> m_arrDevice;
+    
     std::unique_ptr<CBoxRecorder> m_dispRecorder;
+    std::unique_ptr<CJpegEncoder> m_jpegEncoder;
 
-    std::vector<std::unique_ptr<CDispatcher>> m_arrDispatcher;
-    std::vector<IObserverUniquePtr> m_arrDispatchObserver;
+    std::map<AX_S32, IStreamerHandlerPtr> m_mapStreamer;
+    std::map<AX_S32, std::unique_ptr<CVideoDecoder>> m_mapVDecoder;
+    std::map<AX_S32, std::unique_ptr<CStreamRecorder>> m_mapSataWritter;
+    std::map<AX_S32, std::unique_ptr<CDispatcher>> m_mapDispatcher;
+    std::map<AX_S32, std::unique_ptr<CVideoEncoder>> m_mapVEncoder;
+    std::map<AX_S32, std::unique_ptr<CDetector>> m_mapDetect;
+
+    std::map<AX_S32, IObserverUniquePtr> m_mapDispatchObserver;
+    std::map<AX_S32, std::unique_ptr<IObserver>> m_mapVencObserver;
+    std::map<AX_S32, std::unique_ptr<IObserver>> m_mapRtspObserver;
+    std::map<AX_S32, IObserverUniquePtr> m_mapDetectObserver;
 
     // primary
     std::unique_ptr<CVo> m_disp;
@@ -123,8 +149,8 @@ protected:
 
     CLinker m_linker;
 
-    bool is_login_{false};
-    SdkCallback callback_{nullptr};
+    bool m_isLogin{false};
+    SdkCallback m_rtcCallback{nullptr};
 
 #if defined(__RECORD_VB_TIMESTAMP__)
     std::vector<AX_MOD_INFO_T> m_arrTimestampMods;

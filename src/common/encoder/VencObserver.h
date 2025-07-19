@@ -34,9 +34,10 @@ public:
             return AX_TRUE;
         }
 
-        if (m_nTargetPipeChannel != (eTarget << 24 | nGrp << 16 | nChn)) {
-            return AX_TRUE;
-        }
+        // TODO E_OBS_TARGET_TYPE_IVPS == eTarget || E_OBS_TARGET_TYPE_VIN == eTarget || E_OBS_TARGET_TYPE_COLLECT == eTarget
+        // if (m_nTargetPipeChannel != (eTarget << 24 | nGrp << 16 | nChn)) {
+        //     return AX_TRUE;
+        // }
 
         return m_pSink->EnqueueFrame(pFrame);
     }

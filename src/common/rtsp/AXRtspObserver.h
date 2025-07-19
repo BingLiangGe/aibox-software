@@ -11,8 +11,6 @@
 #pragma once
 #include "AXRtspServer.h"
 #include "IObserver.h"
-#include "OptionHelper.h"
-#include "AudioOptionHelper.h"
 
 #define RTSP_OBS "RTSP_OBS"
 
@@ -55,16 +53,6 @@ public:
                 return m_pSink->SendNalu(m_nChannel, pVencPack->pu8Addr, pVencPack->u32Len, pVencPack->u64PTS, bIFrame);
             }
         }
-        else if (E_OBS_TARGET_TYPE_AENC == eTarget) {
-            AX_U32 nBitRate = ((AENC_STREAM_T*)pData)->nBitRate;
-            AX_PAYLOAD_TYPE_E eType = ((AENC_STREAM_T*)pData)->eType;
-            AX_AUDIO_STREAM_T* pAencPack = &((AENC_STREAM_T*)pData)->stPack;
-            if (nullptr == pAencPack->pStream || 0 == pAencPack->u32Len) {
-                LOG_M_E(RTSP_OBS, "Invalid Aenc data(chn=%d, buff=0x%08X, len=%d, type=%d, bitrate=%d).", nChn, pAencPack->pStream, pAencPack->u32Len, eType, nBitRate);
-                return AX_FALSE;
-            }
-            return m_pSink->SendAudio(m_nChannel, pAencPack->pStream, pAencPack->u32Len, pAencPack->u64TimeStamp);
-        }
 
         return AX_FALSE;
     }
@@ -74,30 +62,14 @@ public:
             return AX_FALSE;
         }
 
-        if (E_OBS_TARGET_TYPE_AENC == eTarget) {
-            AX_APP_AUDIO_CHAN_E nAudioRtspChn = APP_AUDIO_RTSP_CHANNEL();
-            AX_APP_AUDIO_ENCODER_ATTR_T stAttr;
-            if (0 == AX_APP_Audio_GetEncoderAttr(nAudioRtspChn, &stAttr)) {
-                m_stSessAttr.stAudioAttr.bEnable = AX_TRUE;
-                m_stSessAttr.stAudioAttr.ePt = (AX_PAYLOAD_TYPE_E)stAttr.eType;
-                m_stSessAttr.stAudioAttr.nSampleRate = (AX_U32)stAttr.eSampleRate;
-                m_stSessAttr.stAudioAttr.nBitRate = (AX_U32)(stAttr.nBitRate / 1024); // kpbs
-                m_stSessAttr.stAudioAttr.nChnCnt = (AX_APP_AUDIO_SOUND_MODE_MONO == stAttr.eSoundMode) ? 1 : 2;
-                m_stSessAttr.stAudioAttr.nAOT = (AX_S32)stAttr.nAOT;
-                m_stSessAttr.stAudioAttr.nMaxFrmSize = COptionHelper::GetInstance()->GetAencOutFrmSize();
-            }
-            else {
-                m_stSessAttr.stAudioAttr.bEnable = AX_FALSE;
-            }
-        }
-        else if (E_OBS_TARGET_TYPE_VENC == eTarget) {
+        if (E_OBS_TARGET_TYPE_VENC == eTarget) {
             m_nGroup = nGrp;
             m_nChannel = nChn;
 
             m_stSessAttr.nChannel = nChn;
             m_stSessAttr.stVideoAttr.bEnable = AX_TRUE;
             m_stSessAttr.stVideoAttr.ePt = (AX_PAYLOAD_TYPE_E)pParams->nPayloadType;
-            m_stSessAttr.stVideoAttr.nMaxFrmSize = COptionHelper::GetInstance()->GetRTSPMaxFrmSize();
+            m_stSessAttr.stVideoAttr.nMaxFrmSize = 700000;
             m_stSessAttr.stVideoAttr.nBitRate = (AX_U32)pParams->nBitRate;
 
             return m_pSink->AddSessionAttr(pParams->nChannel, m_stSessAttr);

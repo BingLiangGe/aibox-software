@@ -14,6 +14,7 @@
 #include "AXFrame.hpp"
 #include "AXLockQ.hpp"
 #include "AXThread.hpp"
+#include "AXStage.hpp"
 #include "BmpOSD.hpp"
 #include "detect_result.hpp"
 #include "IObserver.h"
@@ -54,6 +55,9 @@ public:
     AX_BOOL RegObserver(IObserver* pObs);
     AX_BOOL UnRegObserver(IObserver* pObs);
 
+    AX_BOOL RegJpegStage(CAXStage* pStage);
+    AX_BOOL UnRegJpegStage(CAXStage* pStage);
+
 protected:
     AX_VOID DispatchThread(AX_VOID* pArg);
     AX_VOID ClearQueue(AX_VOID);
@@ -63,6 +67,7 @@ protected:
     CAXLockQ<CAXFrame> m_qFrame;
     CAXThread m_DispatchThread;
     std::list<IObserver*> m_lstObs;
+    std::list<CAXStage*> m_lstStage;
     std::mutex m_mtxObs;
     AX_S32 m_vdGrp{0};
     AX_DISP_TYPE m_enDispType{AX_DISP_TYPE::BUTT};

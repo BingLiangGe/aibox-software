@@ -595,7 +595,7 @@ AX_BOOL CVideoDecoder::SetChnAttr(AX_S32 vdChn, const AX_VDEC_CHN_ATTR_T& stChnA
 }
 
 AX_VOID CDecodeTask::DecodingThread(AX_VOID* /* pArg */) {
-    LOG_M_C(TAG, "%s: +++", __func__);
+    LOG_M_I(TAG, "%s: +++", __func__);
 
     AX_S32 ret;
     AX_VDEC_GRP_SET_INFO_T stGrpSet;

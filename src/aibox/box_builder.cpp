@@ -22,6 +22,8 @@
 #include "AXPoolManager.hpp"
 #include "ElapsedTimer.hpp"
 #include "AppLogApi.h"
+#include "AXRtspObserver.h"
+#include "AXRtspServer.h"
 #include "detect_observer.hpp"
 #include "DiskHelper.hpp"
 #include "dispatch_observer.hpp"
@@ -29,7 +31,6 @@
 #include "StreamerFactory.hpp"
 #include "vo_observer.hpp"
 #include "make_unique.hpp"
-#include "database.hpp"
 #include "json.h"
 
 #define TAG "AIBOX"
@@ -52,82 +53,66 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         return AX_FALSE;
     }
 
-    // init database
-    Database *pDatabase = Database::GetInstance();
-    if (pDatabase && !pDatabase->Init("./aibox.db")) {
-        LOG_MM_E(TAG, "init database failed.");
-        return AX_FALSE;
-    }
-
-    // init loong rtc sdk
-    AX_CHAR szUID[32] = {0};
-    if (!CSysUtils::GetUID(szUID, 32)) {
-        return AX_FALSE;
-    }
-    std::string ax_uid(szUID);
-    size_t pos = ax_uid.find(' ');
-    if (pos != std::string::npos) {
-        ax_uid = ax_uid.substr(pos + 3);
-    }
-    SdkConfig config;
-    sprintf(config.uid, "%s", ax_uid.c_str());
-    callback_.OnMessage = [](const char* type, const uint8_t* data, const uint32_t size, void* pContext, bool online) {
-        CBoxBuilder *builder = (CBoxBuilder*)pContext;
-        if (builder) {
-            builder->OnSignalMessage(type, reinterpret_cast<const char*>(data), size, pContext, online);
-        }
-    };
-    if (!SdkInit(&config, &callback_, this)) {
-        LOG_M_E(TAG, "SdkInit failed");
-        return AX_FALSE;
-    }
-
     /* [1]: Load configuration */
     STREAM_CONFIG_T streamConfig = pConfig->GetStreamConfig();
     DETECT_CONFIG_T detectConfig = pConfig->GetDetectConfig();
     DISPVO_CONFIG_T dispVoConfig = pConfig->GetDispVoConfig("DISPC");
     DISPVO_CONFIG_T dispVoConfig_1 = pConfig->GetDispVoConfig("DISPC1");
-
     if (dispVoConfig.bRecord && dispVoConfig.bOnlineMode) {
         dispVoConfig.bOnlineMode = AX_FALSE;
         LOG_M_C(TAG, ">>>>>>>>>>>>> recorder must set vo to offline mode <<<<<<<<<<<<<<");
     }
 
-    m_nDecodeGrpCount = streamConfig.nDecodeGrps;
-    if (m_nDecodeGrpCount >= MAX_VO_CHN_NUM) {
-        m_nDecodeGrpCount = (dispVoConfig.bShowLogo) ? (MAX_VO_CHN_NUM - 1) : MAX_VO_CHN_NUM;
-        LOG_M_E(TAG, "%s: configured %d decoded videos, but %d videos are actived", __func__, streamConfig.nDecodeGrps, m_nDecodeGrpCount);
-        streamConfig.nDecodeGrps = m_nDecodeGrpCount;
+    /* [1]: Init webrtc */
+    if (!InitWebrtc()) {
+        return AX_FALSE;
     }
 
+    /* [2]: Init database */
+    if (!InitDatabase()) {
+        return AX_FALSE;
+    }
+
+    for (auto& m : streamConfig.v) {
+        DEVICE_ITEM_T device;
+        device.rtsp_url = m;
+        m_arrDevice.push_back(device);
+    }
+
+    /* [3]: Check env */
+    // m_arrDevice = Database::GetInstance()->GetDeviceList();
+    m_currDeviceCount = m_arrDevice.size();
+    if (m_currDeviceCount >= MAX_VO_CHN_NUM) {
+        m_currDeviceCount = (dispVoConfig.bShowLogo) ? (MAX_VO_CHN_NUM - 1) : MAX_VO_CHN_NUM;
+        LOG_M_E(TAG, "%s: configured %d decoded videos, but %d videos are actived", __func__, streamConfig.nDecodeGrps, m_currDeviceCount);
+        streamConfig.nDecodeGrps = m_currDeviceCount;
+    }
     if (dispVoConfig.nDevId < 0) {
         LOG_M_E(TAG, "HDMI main device id invalid, please check [DISPC] of box.conf");
         return AX_FALSE;
     }
-
     if (!streamConfig.strSataPath.empty()) {
         if (!CheckDiskSpace(streamConfig)) {
             return AX_FALSE;
         }
     }
 
-    /* [2]: Init system */
-    BOX_APP_SYS_ATTR_T tSysAttr{.nMaxGrp = (AX_U32)m_nDecodeGrpCount};
+    /* [4]: Init system */
+    BOX_APP_SYS_ATTR_T tSysAttr{.nMaxGrp = (AX_U32)m_currDeviceCount};
     if (!m_sys.Init(tSysAttr)) {
         return AX_FALSE;
     }
 
-    /* [3]: Init streamers */
+    /* [5]: Init streamers */
     if (!InitStreamer(streamConfig)) {
         return AX_FALSE;
     }
 
-    /* [4]: Init display and observer */
-    AX_U32 nVoChn = m_nDecodeGrpCount;
+    /* [6]: Init display and observer */
+    AX_U32 nVoChn = m_currDeviceCount;
     if (dispVoConfig_1.nDevId != -1 && dispVoConfig_1.nDispType == 1) {
-        nVoChn = m_nDecodeGrpCount / 2;
+        nVoChn = m_currDeviceCount / 2;
     }
-
     dispVoConfig.nChnDepth = detectConfig.nSkipRate;
     if (!InitDisplay(AX_DISPDEV_TYPE::PRIMARY, dispVoConfig, nVoChn)) {
         return AX_FALSE;
@@ -139,25 +124,15 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
             }
         }
     }
-
     dispVoConfig_1.nChnDepth = detectConfig.nSkipRate;
     if (!InitDisplay(AX_DISPDEV_TYPE::SECONDARY, dispVoConfig_1, nVoChn)) {
         return AX_FALSE;
     }
 
-#if 0
-    if (dispVoConfig.bOnlineMode || (dispVoConfig_1.nDevId > -1 && dispVoConfig_1.bOnlineMode)) {
-        /* fixme: VO online worst cast: keep VB by 2 dispc interrupts */
-        if (streamConfig.nChnDepth[DISPVO_CHN] < 6) {
-            streamConfig.nChnDepth[DISPVO_CHN] = 6;
-        }
-    }
-#endif
-
     /* verify */
-    for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
+    for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
         /* VDEC has no scaler */
-        const STREAMER_INFO_T &stream = m_arrStreamer[i]->GetStreamInfo();
+        const STREAMER_INFO_T &stream = m_mapStreamer[i]->GetStreamInfo();
         AX_U32 nMinW = std::max(detectConfig.nW, m_disp->GetVideoLayout()[0].u32Width);
         AX_U32 nMinH = std::max(detectConfig.nH, m_disp->GetVideoLayout()[0].u32Height);
         if (stream.nWidth < nMinW || stream.nHeight < nMinH) {
@@ -167,7 +142,21 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         }
     }
 
-    /* [5]: Init detector and observer */
+    /* [7]: Init video Encoder and observer */
+    streamConfig.nChnW[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Width;
+    streamConfig.nChnH[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Height;
+    streamConfig.nChnW[DETECT_CHN] = detectConfig.nW;
+    streamConfig.nChnH[DETECT_CHN] = detectConfig.nH;
+    if (!InitVenc(streamConfig)) {
+        return AX_FALSE;
+    }
+
+    /*[8]: jenc initialize */
+    if (!InitJenc(streamConfig)) {
+        return AX_FALSE;
+    }
+
+    /* [9]: Init detector and observer */
     if (detectConfig.bEnable) {
         CDetectResult::GetInstance()->Clear();
         if (!InitDetector(detectConfig)) {
@@ -175,7 +164,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         }
     }
 
-    /* [6]: Init dispatchers */
+    /* [10]: Init dispatchers */
     AX_U32 nDispType = 2;
     if (dispVoConfig_1.nDevId != -1) {
         nDispType = dispVoConfig_1.nDispType;
@@ -186,23 +175,24 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
             return AX_FALSE;
         }
     } else {
-        m_arrDispatcher.clear();
-        m_arrDispatchObserver.clear();
+        m_mapDispatcher.clear();
+        m_mapDispatchObserver.clear();
+    }
+
+    /* [11]: Initialize RTSP */
+    if (!CAXRtspServer::GetInstance()->Init()) {
+        return AX_FALSE;
     }
 
     CDecodeTask::GetInstance()->Start();
 
-    /* [7]: Init video decoder */
-    streamConfig.nChnW[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Width;
-    streamConfig.nChnH[DISPVO_CHN] = m_disp->GetVideoLayout()[0].u32Height;
-    streamConfig.nChnW[DETECT_CHN] = detectConfig.nW;
-    streamConfig.nChnH[DETECT_CHN] = detectConfig.nH;
+    /* [12]: Init video decoder */
     if (!InitDecoder(streamConfig)) {
         return AX_FALSE;
     }
 
-    for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
-        VDEC_ATTR_T tGrpAttr = m_arrDecoder[i]->GetAttr();
+    for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
+        VDEC_ATTR_T tGrpAttr = m_mapVDecoder[i]->GetAttr();
 
         AX_U32 nFps = (AX_VDEC_DISPLAY_MODE_PREVIEW == tGrpAttr.enDecodeMode) ? 0 : tGrpAttr.nFps;
 
@@ -222,11 +212,11 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         }
     }
 
-    /* [8]: vo link vdec */
+    /* [13]: vo link vdec */
     if (streamConfig.nLinkMode) {
         if (dispVoConfig_1.nDevId != -1) {
             if (dispVoConfig_1.nDispType == 1) {
-                AX_U32 nVoChn = m_nDecodeGrpCount / 2;
+                AX_U32 nVoChn = m_currDeviceCount / 2;
                 // primary
                 for (AX_U32 i = 0; i < nVoChn; ++i) {
                     AX_S32 voGrp = (AX_S32)m_disp->GetVideoLayer();
@@ -240,7 +230,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
                     m_linker.Link({AX_ID_VDEC, (AX_S32)(i * 2 + 1), DISPVO_CHN}, {AX_ID_VO, voGrp, voChn});
                 }
             } else if (dispVoConfig_1.nDispType == 0) {
-                for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
+                for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
                     // primary
                     {
                         AX_S32 voGrp = (AX_S32)m_disp->GetVideoLayer();
@@ -261,7 +251,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
                 return AX_FALSE;
             }
         } else {
-            for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
+            for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
                 AX_S32 voGrp = (AX_S32)m_disp->GetVideoLayer();
                 AX_S32 voChn = (AX_S32)m_disp->GetVideoChn(i);
                 LOG_C("link: vdec vdGrp %d vdChn %d ==> vo voGrp %d voChn %d", i, DISPVO_CHN, voGrp, voChn);
@@ -277,12 +267,49 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
     return AX_TRUE;
 }
 
+AX_BOOL CBoxBuilder::InitWebrtc() {
+    // // init loong rtc sdk
+    // AX_CHAR szUID[32] = {0};
+    // if (!CSysUtils::GetUID(szUID, 32)) {
+    //     return AX_FALSE;
+    // }
+    // std::string ax_uid(szUID);
+    // size_t pos = ax_uid.find(' ');
+    // if (pos != std::string::npos) {
+    //     ax_uid = ax_uid.substr(pos + 3);
+    // }
+    // SdkConfig config;
+    // sprintf(config.uid, "%s", ax_uid.c_str());
+    // m_rtcCallback.OnMessage = [](const char* type, const uint8_t* data, const uint32_t size, void* pContext, bool online) {
+    //     CBoxBuilder *builder = (CBoxBuilder*)pContext;
+    //     if (builder) {
+    //         builder->OnSignalMessage(type, reinterpret_cast<const char*>(data), size, pContext, online);
+    //     }
+    // };
+    // if (!SdkInit(&config, &m_rtcCallback, this)) {
+    //     LOG_M_E(TAG, "init webrtc failed.");
+    //     return AX_FALSE;
+    // }
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::InitDatabase() {
+    Database *pDatabase = Database::GetInstance();
+    if (pDatabase && !pDatabase->Init("./aibox.db")) {
+        LOG_MM_E(TAG, "init database failed.");
+        return AX_FALSE;
+    }
+
+    return AX_TRUE;
+}
+
 AX_BOOL CBoxBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
-    const AX_U32 nCount = streamConfig.v.size();
-    m_arrStreamer.resize(nCount);
-    for (AX_U32 i = 0; i < nCount; ++i) {
+    for (size_t i = 0; i < m_currDeviceCount; ++i) {
+        auto device = m_arrDevice[i];
+
         STREAMER_ATTR_T stAttr;
-        stAttr.strPath = streamConfig.v[i];
+        stAttr.strPath = device.rtsp_url;
         stAttr.nMaxWidth = streamConfig.nMaxGrpW;
         stAttr.nMaxHeight = streamConfig.nMaxGrpH;
         stAttr.nCookie = (AX_S32)i;
@@ -291,35 +318,38 @@ AX_BOOL CBoxBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
         stAttr.nForceFps = streamConfig.nDefaultFps;
         stAttr.nMaxSendNaluIntervalMilliseconds = CBoxConfig::GetInstance()->GetUTConfig().nMaxSendNaluIntervalMilliseconds;
 
-        m_arrStreamer[i] = CStreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
-        if (!m_arrStreamer[i]) {
+        auto streamHandler = CStreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
+        if (!streamHandler) {
             return AX_FALSE;
         }
 
-        if (!m_arrStreamer[i]->Init(stAttr)) {
+        if (!streamHandler->Init(stAttr)) {
             return AX_FALSE;
         }
+
+        m_mapStreamer.emplace(i, std::move(streamHandler));
 
         LOG_M_C(TAG, "stream %d: %s", i, stAttr.strPath.c_str());
     }
 
     if (!streamConfig.strSataPath.empty()) {
-        m_sataWritter.resize(nCount);
-        for (AX_U32 i = 0; i < nCount; ++i) {
+        for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
             STREAM_RECORD_ATTR_T stAttr = {i, streamConfig.nSataFileSize, streamConfig.nMaxSpaceSize, streamConfig.strSataPath};
-            m_sataWritter[i] = make_unique<CStreamRecorder>();
-            if (!m_sataWritter[i]) {
+            auto streamRecorder = make_unique<CStreamRecorder>();
+            if (!streamRecorder) {
                 return AX_FALSE;
             }
 
-            if (!m_sataWritter[i]->Init(stAttr)) {
+            if (!streamRecorder->Init(stAttr)) {
                 return AX_FALSE;
             }
 
-            m_arrStreamer[i]->RegObserver(m_sataWritter[i].get());
+            m_mapStreamer[i]->RegObserver(streamRecorder.get());
+
+            m_mapSataWritter.emplace(i, std::move(streamRecorder));
         }
     } else {
-        m_sataWritter.clear();
+        m_mapSataWritter.clear();
     }
 
     return AX_TRUE;
@@ -410,6 +440,98 @@ AX_BOOL CBoxBuilder::InitDisplay(AX_DISPDEV_TYPE enDispDev, DISPVO_CONFIG_T &dis
     return AX_TRUE;
 }
 
+AX_BOOL CBoxBuilder::InitVenc(const STREAM_CONFIG_T& streamConfig) {
+    for (AX_U8 i = 0; i < m_currDeviceCount; i++) {    
+        VIDEO_CONFIG_T tConfig;
+        do {
+            const STREAMER_INFO_T &stInfo = m_mapStreamer[i]->GetStreamInfo();
+            tConfig.nChannel = i;
+            tConfig.ePayloadType = PT_H264;
+            tConfig.nGOP = stInfo.nFps==0 ? 30 : stInfo.nFps;
+            tConfig.fFramerate = stInfo.nFps==0 ? 30 : stInfo.nFps;
+            tConfig.nWidth = streamConfig.nChnW[DISPVO_CHN];
+            tConfig.nHeight = streamConfig.nChnH[DISPVO_CHN];
+            tConfig.nBufSize = 3840 * 2160 * 3 / 2;
+            tConfig.nBitrate =  8192;
+            tConfig.bFBC = AX_FALSE;
+            tConfig.nInFifoDepth = 1;
+            tConfig.nOutFifoDepth = 1;
+            tConfig.bLink = AX_FALSE;
+            tConfig.eRcType = AX_VENC_RC_MODE_H264VBR;
+            tConfig.eMemSource = AX_MEMORY_SOURCE_CMM;
+            tConfig.stEncodeCfg[0].ePayloadType = tConfig.ePayloadType;
+            tConfig.stEncodeCfg[0].stRCInfo[0].eRcType = AX_VENC_RC_MODE_H264VBR;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMinQp = 0;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMaxQp = 51;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMinIQp = 0;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMaxIQp = 51;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMinIProp = 10;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nMaxIProp = 40;
+            tConfig.stEncodeCfg[0].stRCInfo[0].nIntraQpDelta = -2;
+            auto pEncoder = make_unique<CVideoEncoder>(tConfig);
+
+            if (!pEncoder->Init()) {
+                LOG_MM_E(TAG, "Init video Encoder fail!!!!");
+                break;
+            }
+
+            if (!pEncoder->InitParams()) {
+                LOG_MM_E(TAG, "Init venc params %d failed.", tConfig.nChannel);
+                return AX_FALSE;
+            }
+
+
+            m_mapVencObserver[i] = CObserverMaker::CreateObserver<CVencObserver>(pEncoder.get());
+
+            /* register rtsp  */
+            m_mapRtspObserver[i] = CObserverMaker::CreateObserver<CAXRtspObserver>(CAXRtspServer::GetInstance());
+            pEncoder->RegObserver(m_mapRtspObserver[i].get()); // register each rtsp observer to each encoder instance 
+
+            m_mapVEncoder.emplace(i, std::move(pEncoder));
+        } while (0);
+    }
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::InitJenc(const STREAM_CONFIG_T& streamConfig) {
+    JPEG_CONFIG_T tJencCfg;
+
+    do {
+        tJencCfg.nSrcFrameRate = 0;
+        tJencCfg.nWidth = streamConfig.nChnW[DISPVO_CHN];
+        tJencCfg.nHeight = streamConfig.nChnH[DISPVO_CHN];
+        tJencCfg.bLink = AX_FALSE;
+        tJencCfg.nChannel = 33;
+        tJencCfg.nPipeSrc = 0;
+        tJencCfg.nJpegType = 5;
+        tJencCfg.nInFifoDepth = 1;
+        tJencCfg.nOutFifoDepth = 1;
+        tJencCfg.eMemSource = (AX_MEMORY_SOURCE_E)1;
+        tJencCfg.nQpLevel = 70;
+        tJencCfg.nDstFrameRate = 1;
+        tJencCfg.nBufSize = tJencCfg.nWidth * tJencCfg.nHeight * 3 / 2;
+
+        m_jpegEncoder = std::make_unique<CJpegEncoder>(tJencCfg);
+        if (!m_jpegEncoder) {
+            LOG_MM_E(TAG, "Create jpeg encoder instance failed.");
+            return AX_FALSE;
+        }
+
+        if (!m_jpegEncoder->Init()) {
+            break;
+        }
+
+        if (!m_jpegEncoder->InitParams()) {
+            return AX_FALSE;
+        }
+
+        // m_mapJEncoder[i]->RegObserver(mqtt_client.get());
+    } while (0);
+
+    return AX_TRUE;
+}
+
 AX_BOOL CBoxBuilder::InitDispRecorder(const string &strRecordPath, AX_S32 nMaxRecordSize, AX_BOOL bMP4) {
     m_dispRecorder = make_unique<CBoxRecorder>();
     if (!m_dispRecorder) {
@@ -453,19 +575,25 @@ AX_BOOL CBoxBuilder::InitDispRecorder(const string &strRecordPath, AX_S32 nMaxRe
 }
 
 AX_BOOL CBoxBuilder::InitDispatcher(const string &strFontPath, AX_U32 nDispType) {
-    m_arrDispatcher.resize(m_nDecodeGrpCount);
-    m_arrDispatchObserver.resize(m_nDecodeGrpCount);
-    for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
-        m_arrDispatcher[i] = make_unique<CDispatcher>();
-        if (!m_arrDispatcher[i]) {
+    for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
+        auto dispatcher = make_unique<CDispatcher>();
+        if (!dispatcher) {
             LOG_M_E(TAG, "%s: create dispatcher %d instance fail", __func__, i);
             return AX_FALSE;
         } else {
             if (m_dispObserverSecondary) {
-                m_arrDispatcher[i]->RegObserver(m_dispObserverSecondary.get());
+                dispatcher->RegObserver(m_dispObserverSecondary.get());
             }
             if (m_dispObserver) {
-                m_arrDispatcher[i]->RegObserver(m_dispObserver.get());
+                dispatcher->RegObserver(m_dispObserver.get());
+            }
+
+            if (m_mapVencObserver[i]) {
+                dispatcher->RegObserver(m_mapVencObserver[i].get());
+            }
+
+            if (m_jpegEncoder) {
+                dispatcher->RegJpegStage(m_jpegEncoder.get());
             }
         }
 
@@ -474,61 +602,60 @@ AX_BOOL CBoxBuilder::InitDispatcher(const string &strFontPath, AX_U32 nDispType)
         stAttr.strBmpFontPath = strFontPath;
         stAttr.nDepth = -1;
         stAttr.enDispType = AX_DISP_TYPE(nDispType);
-        if (!m_arrDispatcher[i]->Init(stAttr)) {
+        if (!dispatcher->Init(stAttr)) {
             return AX_FALSE;
         }
 
-        m_arrDispatchObserver[i] = CObserverMaker::CreateObserver<CDispatchObserver>(m_arrDispatcher[i].get(), DISPVO_CHN);
-        if (!m_arrDispatchObserver[i]) {
+        m_mapDispatchObserver[i] = CObserverMaker::CreateObserver<CDispatchObserver>(dispatcher.get(), DISPVO_CHN);
+        if (!m_mapDispatchObserver[i]) {
             LOG_M_E(TAG, "%s: create dispatch %d observer instance fail", __func__, i);
             return AX_FALSE;
         }
+
+        m_mapDispatcher.emplace(i, std::move(dispatcher));
     }
 
     return AX_TRUE;
 }
 
 AX_BOOL CBoxBuilder::InitDetector(const DETECT_CONFIG_T &detectConfig) {
-    m_detect = make_unique<CDetector>();
-    if (!m_detect) {
-        LOG_M_E(TAG, "%s: create detector instance fail", __func__);
-        return AX_FALSE;
-    }
+    for (size_t i = 0; i < m_currDeviceCount; ++i) {
+        DETECTOR_ATTR_T tDetectAttr;
+        tDetectAttr.nSkipRate = detectConfig.nSkipRate;
+        tDetectAttr.nW = detectConfig.nW;
+        tDetectAttr.nH = detectConfig.nH;
+        tDetectAttr.nDepth = detectConfig.nDepth;
+        tDetectAttr.strModelPath = detectConfig.strModelPath;
+        tDetectAttr.nChannelNum = AX_MIN(detectConfig.nChannelNum, DETECTOR_MAX_CHN_NUM);
+        for (AX_U32 i = 0; i < tDetectAttr.nChannelNum; ++i) {
+            tDetectAttr.tChnAttr[i].nPPL = detectConfig.tChnParam[i].nPPL;
+            tDetectAttr.tChnAttr[i].nVNPU = detectConfig.tChnParam[i].nVNPU;
+            tDetectAttr.tChnAttr[i].bTrackEnable = detectConfig.tChnParam[i].bTrackEnable;
+        }
 
-    DETECTOR_ATTR_T tDetectAttr;
-    tDetectAttr.nGrpCount = m_nDecodeGrpCount;
-    tDetectAttr.nSkipRate = detectConfig.nSkipRate;
-    tDetectAttr.nW = detectConfig.nW;
-    tDetectAttr.nH = detectConfig.nH;
-    tDetectAttr.nDepth = detectConfig.nDepth * m_nDecodeGrpCount;
-    tDetectAttr.strModelPath = detectConfig.strModelPath;
-    tDetectAttr.nChannelNum = AX_MIN(detectConfig.nChannelNum, DETECTOR_MAX_CHN_NUM);
-    for (AX_U32 i = 0; i < tDetectAttr.nChannelNum; ++i) {
-        tDetectAttr.tChnAttr[i].nPPL = detectConfig.tChnParam[i].nPPL;
-        tDetectAttr.tChnAttr[i].nVNPU = detectConfig.tChnParam[i].nVNPU;
-        tDetectAttr.tChnAttr[i].bTrackEnable = detectConfig.tChnParam[i].bTrackEnable;
-    }
-    if (!m_detect->Init(tDetectAttr)) {
-        return AX_FALSE;
-    }
+        auto detect = make_unique<CDetector>();
+        if (!detect->Init(tDetectAttr)) {
+            return AX_FALSE;
+        }
 
-    m_detectObserver = CObserverMaker::CreateObserver<CDetectObserver>(m_detect.get(), DETECT_CHN);
-    if (!m_detectObserver) {
-        LOG_M_E(TAG, "%s: create detect observer fail", __func__);
-        return AX_FALSE;
+        m_mapDetectObserver[i] = CObserverMaker::CreateObserver<CDetectObserver>(detect.get(), DETECT_CHN);
+        if (!m_mapDetectObserver[i]) {
+            LOG_M_E(TAG, "%s: create detect observer fail", __func__);
+            return AX_FALSE;
+        }
+
+        m_mapDetect.emplace(i, std::move(detect));
     }
 
     return AX_TRUE;
 }
 
 AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
-    LOG_M_C(TAG, "++++++++++++++++++++++++++++++++");
     const COMPRESS_CONFIG_T fbc = CBoxConfig::GetInstance()->GetCompressConfig();
     const DETECT_CONFIG_T &detCfg = CBoxConfig::GetInstance()->GetDetectConfig();
 
-    m_arrDecoder.resize(m_nDecodeGrpCount);
-    for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
-        const STREAMER_INFO_T &stInfo = m_arrStreamer[i]->GetStreamInfo();
+    for (size_t i = 0; i < m_currDeviceCount; ++i) {
+        const STREAMER_INFO_T &stInfo = m_mapStreamer[i]->GetStreamInfo();
 
         VDEC_ATTR_T tGrpAttr;
         tGrpAttr.enCodecType = stInfo.eVideoType;
@@ -546,7 +673,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
         if (STREAM_TYPE_E::FILE == stInfo.eStreamType) {
             /* TODO: debug specified fps for VO module */
             char name[32];
-            sprintf(name, "VDEC_GRP%d_DECODED_FPS", i);
+            sprintf(name, "VDEC_GRP%ld_DECODED_FPS", i);
             const char *env = getenv(name);
             if (env) {
                 tGrpAttr.nFps = atoi(env);
@@ -600,7 +727,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
                     break;
                 case DETECT_CHN:
                     /* pp2 scaler max. 1920x1080 */
-                    tChnAttr.bEnable = (m_detect ? AX_TRUE : AX_FALSE);
+                    tChnAttr.bEnable = (detCfg.bEnable ? AX_TRUE : AX_FALSE);
                     if (tChnAttr.bEnable) {
                         tChnAttr.bLinked = AX_FALSE; /* detect chn is not linked to vo */
                         tChnAttr.stAttr.u32PicWidth = streamConfig.nChnW[j];
@@ -623,32 +750,32 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
             }
         }
 
-        m_arrDecoder[i] = make_unique<CVideoDecoder>();
-        if (!m_arrDecoder[i]) {
+        m_mapVDecoder[i] = make_unique<CVideoDecoder>();
+        if (!m_mapVDecoder[i]) {
             LOG_M_E(TAG, "%s: create video decoder %d instance fail", __func__, i);
             return AX_FALSE;
         }
 
-        if (!m_arrDecoder[i]->Init(tGrpAttr)) {
+        if (!m_mapVDecoder[i]->Init(tGrpAttr)) {
             return AX_FALSE;
         }
     }
 
-    for (AX_U32 i = 0; i < m_nDecodeGrpCount; ++i) {
+    for (size_t i = 0; i < m_currDeviceCount; ++i) {
         /* register vdec to streamer */
-        m_arrStreamer[i]->RegObserver(m_arrDecoder[i].get());
+        m_mapStreamer[i]->RegObserver(m_mapVDecoder[i].get());
 
         AX_VDEC_GRP vdGrp = (AX_VDEC_GRP)i;
 
         if (!streamConfig.nLinkMode) {
-            m_arrDecoder[i]->RegisterObserver(DISPVO_CHN, m_arrDispatchObserver[i].get());
+            m_mapVDecoder[i]->RegisterObserver(DISPVO_CHN, m_mapDispatchObserver[i].get());
         }
 
-        if (m_detectObserver) {
-            m_arrDecoder[i]->RegisterObserver(DETECT_CHN, m_detectObserver.get());
+        if (m_mapDetectObserver[i]) {
+            m_mapVDecoder[i]->RegisterObserver(DETECT_CHN, m_mapDetectObserver[i].get());
         }
 
-        VDEC_ATTR_T tGrpAttr = m_arrDecoder[i]->GetAttr();
+        VDEC_ATTR_T tGrpAttr = m_mapVDecoder[i]->GetAttr();
         for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
             if (!tGrpAttr.stChnAttr[j].bEnable) {
                 continue;
@@ -662,8 +789,7 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
                 /* fixme: we should calculate blksize by SPS such as sps.frame_cropping_flags */
                 stChn.stAttr.u32FrameBufSize = nBlkSize;
                 stChn.stAttr.u32FrameBufCnt = streamConfig.nChnDepth[j];
-                m_arrDecoder[i]->SetChnAttr(j, stChn.stAttr);
-                LOG_M_C(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
+                m_mapVDecoder[i]->SetChnAttr(j, stChn.stAttr);
                 continue;
             }
 
@@ -678,13 +804,13 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
                 stPoolConfig.BlkCnt = streamConfig.nChnDepth[j];
                 stPoolConfig.IsMergeMode = AX_FALSE;
                 stPoolConfig.CacheMode = POOL_CACHE_MODE_NONCACHE;
-                sprintf((AX_CHAR *)stPoolConfig.PoolName, "vdec_%d_pp%d_pool", i, j);
+                sprintf((AX_CHAR *)stPoolConfig.PoolName, "vdec_%ld_pp%d_pool", i, j);
                 AX_POOL pool = CAXPoolManager::GetInstance()->CreatePool(stPoolConfig);
                 if (AX_INVALID_POOLID == pool) {
                     return AX_FALSE;
                 }
 
-                if (!m_arrDecoder[i]->AttachPool((AX_VDEC_CHN)j, pool)) {
+                if (!m_mapVDecoder[i]->AttachPool((AX_VDEC_CHN)j, pool)) {
                     return AX_FALSE;
                 }
 
@@ -700,13 +826,12 @@ AX_BOOL CBoxBuilder::InitDecoder(const STREAM_CONFIG_T &streamConfig) {
         }
     }
 
-    LOG_M_C(TAG, "--------------------------------");
-
     return AX_TRUE;
 }
 
 AX_BOOL CBoxBuilder::DeInit(AX_VOID) {
     CDecodeTask::GetInstance()->Stop();
+
     /* destory instances */
 #define DESTORY_INSTANCE(p) \
     do {                    \
@@ -716,26 +841,30 @@ AX_BOOL CBoxBuilder::DeInit(AX_VOID) {
         }                   \
     } while (0)
 
-    for (auto &&m : m_arrStreamer) {
-        DESTORY_INSTANCE(m);
+    for (auto &m : m_mapStreamer) {
+        DESTORY_INSTANCE(m.second);
     }
 
-    for (auto &&m : m_sataWritter) {
-        DESTORY_INSTANCE(m);
+    for (auto &&m : m_mapSataWritter) {
+        DESTORY_INSTANCE(m.second);
     }
 
-    for (auto &&m : m_arrDispatcher) {
-        DESTORY_INSTANCE(m);
+    for (auto &&m : m_mapDispatcher) {
+        DESTORY_INSTANCE(m.second);
     }
-    m_arrDispatcher.clear();
+    m_mapDispatcher.clear();
 
     /* If private pool, destory consumer before producer */
     DESTORY_INSTANCE(m_disp);
     DESTORY_INSTANCE(m_dispSecondary);
-    DESTORY_INSTANCE(m_detect);
+    CAXRtspServer::GetInstance()->DeInit();
 
-    for (auto &&m : m_arrDecoder) {
-        DESTORY_INSTANCE(m);
+    for (auto &&m : m_mapDetect) {
+        DESTORY_INSTANCE(m.second);
+    }
+
+    for (auto &&m : m_mapVDecoder) {
+        DESTORY_INSTANCE(m.second);
     }
 
 #undef DESTORY_INSTANCE
@@ -779,35 +908,60 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
             }
         }
 
-        if (m_detect) {
-            if (!m_detect->Start()) {
-                return AX_FALSE;
-            }
-        }
-
-        for (auto &m : m_arrDispatcher) {
-            if (!m->Start()) {
-                return AX_FALSE;
-            }
-        }
-
-        for (auto &m : m_arrDecoder) {
-            if (!m->Start()) {
-                return AX_FALSE;
-            }
-        }
-
-        for (auto &&m : m_sataWritter) {
-            if (m) {
-                if (!m->Start()) {
+        for (auto &m : m_mapDetect) {
+            if (m.second) {
+                if (!m.second->Start()) {
                     return AX_FALSE;
                 }
             }
         }
 
-        for (auto &&m : m_arrStreamer) {
-            if (m) {
-                thread t([](IStreamHandler *p) { p->Start(); }, m.get());
+        for (auto &m : m_mapVEncoder) {
+            if (m.second) {
+                STAGE_START_PARAM_T tStartParam;
+                tStartParam.bStartProcessingThread = AX_TRUE;
+                m.second->Start(&tStartParam);
+            }
+        }
+
+        if (m_jpegEncoder) {
+            STAGE_START_PARAM_T tStartParam;
+            tStartParam.bStartProcessingThread = AX_FALSE;
+            m_jpegEncoder->Start(&tStartParam);
+        }
+
+        if (!CAXRtspServer::GetInstance()->Start()) {
+            LOG_MM_E(TAG, "Start rtsp server failed.");
+            return AX_FALSE;
+        }
+
+        for (auto &m : m_mapDispatcher) {
+            if (m.second) {
+                if (!m.second->Start()) {
+                    return AX_FALSE;
+                }
+            }
+        }
+
+        for (auto &m : m_mapVDecoder) {
+            if (m.second) {
+                if (!m.second->Start()) {
+                    return AX_FALSE;
+                }
+            }
+        }
+
+        for (auto &m : m_mapSataWritter) {
+            if (m.second) {
+                if (!m.second->Start()) {
+                    return AX_FALSE;
+                }
+            }
+        }
+
+        for (auto &m : m_mapStreamer) {
+            if (m.second) {
+                thread t([](IStreamHandler *p) { p->Start(); }, m.second.get());
                 t.detach();
             }
         }
@@ -825,14 +979,28 @@ AX_BOOL CBoxBuilder::WaitDone(AX_VOID) {
     STREAM_CONFIG_T streamConfig = CBoxConfig::GetInstance()->GetStreamConfig();
     m_linker.UnlinkAll();
 
-    for (auto &&m : m_sataWritter) {
-        if (m) {
-            m->Stop();
+    CAXRtspServer::GetInstance()->Stop();
+
+    for (auto &m : m_mapSataWritter) {
+        if (m.second) {
+            m.second->Stop();
         }
     }
 
-    if (m_detect) {
-        m_detect->Stop();
+    for (auto &m : m_mapDetect) {
+        if (m.second) {
+            m.second->Stop();
+        }
+    }
+
+    for (auto &m : m_mapVEncoder) {
+        if (m.second) {
+            m.second->Stop();
+        }
+    }
+
+    if (m_jpegEncoder) {
+        m_jpegEncoder->Stop();
     }
 
     if (m_dispRecorder) {
@@ -847,12 +1015,16 @@ AX_BOOL CBoxBuilder::WaitDone(AX_VOID) {
         m_dispSecondary->Stop();
     }
 
-    for (auto &&m : m_arrDispatcher) {
-        m->Stop();
+    for (auto &m : m_mapDispatcher) {
+        if (m.second) {
+            m.second->Stop();
+        }
     }
 
-    for (auto &&m : m_arrDecoder) {
-        m->Stop();
+    for (auto &m : m_mapVDecoder) {
+        if (m.second) {
+            m.second->Stop();
+        }
     }
 
     DeInit();
@@ -863,9 +1035,9 @@ AX_BOOL CBoxBuilder::QueryStreamsAllEof(AX_VOID) {
     AX_U32 nEofCnt = 0;
 
     STREAMER_STAT_T stStat;
-    for (auto &&m : m_arrStreamer) {
-        if (m) {
-            m->QueryStatus(stStat);
+    for (auto &m : m_mapStreamer) {
+        if (m.second) {
+            m.second->QueryStatus(stStat);
             if (!stStat.bStarted) {
                 ++nEofCnt;
             }
@@ -874,22 +1046,34 @@ AX_BOOL CBoxBuilder::QueryStreamsAllEof(AX_VOID) {
         }
     }
 
-    return (nEofCnt >= m_arrStreamer.size()) ? AX_TRUE : AX_FALSE;
+    return (nEofCnt >= m_mapStreamer.size()) ? AX_TRUE : AX_FALSE;
 }
 
 AX_BOOL CBoxBuilder::StopAllStreams(AX_VOID) {
-    AX_U32 nCount = m_arrStreamer.size();
+    AX_U32 nCount = m_mapStreamer.size();
     for (AX_U32 i = 0; i < nCount; ++i) {
-        if (m_sataWritter.size() > i && m_sataWritter[i]) {
-            m_arrStreamer[i]->UnRegObserver(m_sataWritter[i].get());
+        if (m_mapSataWritter.size() > i && m_mapSataWritter[i]) {
+            m_mapStreamer[i]->UnRegObserver(m_mapSataWritter[i].get());
         }
 
-        m_arrStreamer[i]->UnRegObserver(m_arrDecoder[i].get());
+        m_mapStreamer[i]->UnRegObserver(m_mapVDecoder[i].get());
+    }
 
-        m_arrDecoder[i]->UnRegisterObserver(DISPVO_CHN, m_arrDispatchObserver[i].get());
+    for (AX_U32 i = 0; i < nCount; ++i) {
+        m_mapVDecoder[i]->UnRegisterObserver(DISPVO_CHN, m_mapDispatchObserver[i].get());
 
-        if (m_detectObserver) {
-            m_arrDecoder[i]->UnRegisterObserver(DETECT_CHN, m_detectObserver.get());
+        if (m_mapDetectObserver[i]) {
+            m_mapVDecoder[i]->UnRegisterObserver(DETECT_CHN, m_mapDetectObserver[i].get());
+        }
+    }
+
+    for (AX_U32 i = 0; i < nCount; ++i) {
+        if (m_mapVencObserver[i]) {
+            m_mapDispatcher[i]->UnRegObserver(m_mapVencObserver[i].get());
+        }
+
+        if (m_jpegEncoder) {
+            m_mapDispatcher[i]->UnRegJpegStage(m_jpegEncoder.get());
         }
     }
 
@@ -898,29 +1082,29 @@ AX_BOOL CBoxBuilder::StopAllStreams(AX_VOID) {
         m_dispSecondary->Stop();
     }
 
-    for (auto &&m : m_arrDispatcher) {
+    for (auto &m : m_mapDispatcher) {
         if (m_dispObserver) {
-            m->UnRegObserver(m_dispObserver.get());
+            m.second->UnRegObserver(m_dispObserver.get());
         }
 
         if (m_dispObserverSecondary) {
-            m->UnRegObserver(m_dispObserverSecondary.get());
+            m.second->UnRegObserver(m_dispObserverSecondary.get());
         }
 
-        m->Clear();
+        m.second->Clear();
     }
 
-    if (m_detect) {
-        m_detect->Clear();
+    for (auto &m : m_mapDetect) {
+        m.second->Clear();
     }
 
     vector<thread> v;
     v.reserve(nCount);
-    for (auto &&m : m_arrStreamer) {
-        if (m) {
+    for (auto &m : m_mapStreamer) {
+        if (m.second) {
             STREAMER_STAT_T stStat;
-            if (m->QueryStatus(stStat) && stStat.bStarted) {
-                v.emplace_back([](IStreamHandler *p) { p->Stop(); }, m.get());
+            if (m.second->QueryStatus(stStat) && stStat.bStarted) {
+                v.emplace_back([](IStreamHandler *p) { p->Stop(); }, m.second.get());
             }
         }
     }
@@ -1076,7 +1260,7 @@ AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const ui
         onLogout(msg_type);
     }
 
-    if (!is_login_) {
+    if (!m_isLogin) {
         SdkSendMessage(type, "please login first", 400, "{}", online);
         return;
     }
@@ -1157,7 +1341,7 @@ AX_VOID CBoxBuilder::onLogin(const std::string& type, const std::string& account
         return;
     }
 
-    is_login_ = true;
+    m_isLogin = true;
 
     SdkSendMessage(type.c_str(), "login successfuly.", 200, "{}", false);
 }
@@ -1172,7 +1356,7 @@ AX_VOID CBoxBuilder::onModifyPassword(const std::string& type, const std::string
 }
 
 AX_VOID CBoxBuilder::onLogout(const std::string& type) {
-    is_login_ = false;
+    m_isLogin = false;
 
     SdkSendMessage(type.c_str(), "logout successfuly.", 200, "{}", false);
 }
@@ -1443,6 +1627,454 @@ AX_VOID CBoxBuilder::onRemoveFace(const std::string& type) {
 
 AX_VOID CBoxBuilder::onGetFaceList(const std::string& type) {
 
+}
+
+AX_BOOL CBoxBuilder::insertStream(AX_S32 vdGrp, const std::string url) {
+    CBoxConfig *pConfig = CBoxConfig::GetInstance();
+    if (!pConfig) {
+        return AX_FALSE;
+    }
+
+    STREAM_CONFIG_T streamConfig = pConfig->GetStreamConfig();
+    DETECT_CONFIG_T detectConfig = pConfig->GetDetectConfig();
+    DISPVO_CONFIG_T dispVoConfig = pConfig->GetDispVoConfig("DISPC");
+    DISPVO_CONFIG_T dispVoConfig_1 = pConfig->GetDispVoConfig("DISPC1");
+
+    if (!initOneStreamer(vdGrp, url, streamConfig)) {
+        return AX_FALSE;
+    }
+
+    if (!initOneVenc(vdGrp, streamConfig)) {
+        return AX_FALSE;
+    }
+
+    AX_U32 nDispType = 2;
+    if (dispVoConfig_1.nDevId != -1) {
+        nDispType = dispVoConfig_1.nDispType;
+    }
+    if (!initOneDispatcher(vdGrp, dispVoConfig.strBmpPath, nDispType)) {
+        return AX_FALSE;
+    }
+
+    if (!initOneDetector(vdGrp, detectConfig)) {
+        return AX_FALSE;
+    }
+
+    if (!initOneDecoder(vdGrp, streamConfig)) {
+        return AX_FALSE;
+    }
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::removeStream(AX_S32 vdGrp) {
+    if (m_mapSataWritter[vdGrp]) {
+        m_mapStreamer[vdGrp]->UnRegObserver(m_mapSataWritter[vdGrp].get());
+    }
+
+    if (m_mapVDecoder[vdGrp]) {
+        m_mapStreamer[vdGrp]->UnRegObserver(m_mapVDecoder[vdGrp].get());
+    }
+
+    if (m_mapDispatchObserver[vdGrp]) {
+        m_mapVDecoder[vdGrp]->UnRegisterObserver(DISPVO_CHN, m_mapDispatchObserver[vdGrp].get());
+    }
+
+    if (m_mapDetectObserver[vdGrp]) {
+        m_mapVDecoder[vdGrp]->UnRegisterObserver(DETECT_CHN, m_mapDetectObserver[vdGrp].get());
+    }
+
+    if (m_mapVencObserver[vdGrp]) {
+        m_mapDispatcher[vdGrp]->UnRegObserver(m_mapVencObserver[vdGrp].get());
+    }
+
+    if (m_dispObserver) {
+        m_mapDispatcher[vdGrp]->UnRegObserver(m_dispObserver.get());
+    }
+
+    if (m_dispObserverSecondary) {
+        m_mapDispatcher[vdGrp]->UnRegObserver(m_dispObserverSecondary.get());
+    }
+
+    m_mapDispatcher[vdGrp]->Clear();
+
+    if (m_mapDetect[vdGrp]) {
+        m_mapDetect[vdGrp]->Clear();
+    }
+
+    if (m_mapStreamer[vdGrp]) {
+        STREAMER_STAT_T stStat;
+        if (m_mapStreamer[vdGrp]->QueryStatus(stStat) && stStat.bStarted) {
+            std::thread t([](IStreamHandler *p) { p->Stop(); }, m_mapStreamer[vdGrp].get());
+            if (t.joinable()) {
+                t.join();
+            }
+        }
+    }
+
+    if (m_mapStreamer[vdGrp]) {
+        m_mapStreamer[vdGrp]->Stop();
+    }
+
+    if (m_mapSataWritter[vdGrp]) {
+        m_mapSataWritter[vdGrp]->Stop();
+    }
+
+    if (m_mapDetect[vdGrp]) {
+        m_mapDetect[vdGrp]->Stop();
+    }
+
+    if (m_mapVEncoder[vdGrp]) {
+        m_mapVEncoder[vdGrp]->Stop();
+    }
+
+    if (m_mapDispatcher[vdGrp]) {
+        m_mapDispatcher[vdGrp]->Stop();
+    }
+
+    if (m_mapVDecoder[vdGrp]) {
+        m_mapVDecoder[vdGrp]->Stop();
+    }
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::initOneStreamer(AX_S32 vdGrp, const std::string& url, const STREAM_CONFIG_T& streamConfig) {
+    STREAMER_ATTR_T stAttr;
+    stAttr.strPath = url;
+    stAttr.nMaxWidth = streamConfig.nMaxGrpW;
+    stAttr.nMaxHeight = streamConfig.nMaxGrpH;
+    stAttr.nCookie = vdGrp;
+    stAttr.bLoop = AX_TRUE;
+
+    stAttr.nForceFps = streamConfig.nDefaultFps;
+    stAttr.nMaxSendNaluIntervalMilliseconds = CBoxConfig::GetInstance()->GetUTConfig().nMaxSendNaluIntervalMilliseconds;
+
+    auto streamHandler = CStreamerFactory::GetInstance()->CreateHandler(stAttr.strPath);
+    if (!streamHandler) {
+        return AX_FALSE;
+    }
+
+    if (!streamHandler->Init(stAttr)) {
+        return AX_FALSE;
+    }
+
+    m_mapStreamer.emplace(vdGrp, std::move(streamHandler));
+
+    LOG_M_C(TAG, "stream %d: %s", vdGrp, stAttr.strPath.c_str());
+
+    if (!streamConfig.strSataPath.empty()) {
+        STREAM_RECORD_ATTR_T stAttr = {(AX_U32)vdGrp, streamConfig.nSataFileSize, streamConfig.nMaxSpaceSize, streamConfig.strSataPath};
+        auto streamRecorder = make_unique<CStreamRecorder>();
+        if (!streamRecorder) {
+            return AX_FALSE;
+        }
+
+        if (!streamRecorder->Init(stAttr)) {
+            return AX_FALSE;
+        }
+
+        m_mapStreamer[vdGrp]->RegObserver(streamRecorder.get());
+
+        m_mapSataWritter.emplace(vdGrp, std::move(streamRecorder));
+    }
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::initOneVenc(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig) {
+    VIDEO_CONFIG_T tConfig;
+    do {
+        const STREAMER_INFO_T &stInfo = m_mapStreamer[vdGrp]->GetStreamInfo();
+        tConfig.nChannel = vdGrp + 1;
+        tConfig.ePayloadType = PT_H264;
+        tConfig.nGOP = stInfo.nFps==0 ? 30 : stInfo.nFps;
+        tConfig.fFramerate = stInfo.nFps==0 ? 30 : stInfo.nFps;
+        tConfig.nWidth = streamConfig.nChnW[DETECT_CHN];
+        tConfig.nHeight = streamConfig.nChnH[DETECT_CHN];
+        tConfig.nBufSize = 3840 * 2160 * 3 / 2;
+        tConfig.nBitrate =  8192;
+        tConfig.bFBC = AX_FALSE;
+        tConfig.nInFifoDepth = 1;
+        tConfig.nOutFifoDepth = 1;
+        tConfig.bLink = AX_FALSE;
+        tConfig.eRcType = AX_VENC_RC_MODE_H264VBR;
+        tConfig.eMemSource = AX_MEMORY_SOURCE_CMM;
+        tConfig.stEncodeCfg[0].ePayloadType = tConfig.ePayloadType;
+        tConfig.stEncodeCfg[0].stRCInfo[0].eRcType = AX_VENC_RC_MODE_H264VBR;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMinQp = 0;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMaxQp = 51;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMinIQp = 0;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMaxIQp = 51;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMinIProp = 10;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nMaxIProp = 40;
+        tConfig.stEncodeCfg[0].stRCInfo[0].nIntraQpDelta = -2;
+        auto pEncoder = make_unique<CVideoEncoder>(tConfig);
+
+        if (!pEncoder->Init()) {
+            LOG_MM_E(TAG, "Init video Encoder fail!!!!");
+            break;
+        }
+
+        if (!pEncoder->InitParams()) {
+            LOG_MM_E(TAG, "Init venc params %d failed.", tConfig.nChannel);
+            return AX_FALSE;
+        }
+
+
+        m_mapVencObserver[vdGrp] = CObserverMaker::CreateObserver<CVencObserver>(pEncoder.get());
+
+        /* register rtsp  */
+        m_mapRtspObserver[vdGrp] = CObserverMaker::CreateObserver<CAXRtspObserver>(CAXRtspServer::GetInstance());
+        pEncoder->RegObserver(m_mapRtspObserver[vdGrp].get()); // register each rtsp observer to each encoder instance 
+
+        m_mapVEncoder.emplace(vdGrp, std::move(pEncoder));
+    } while (0);
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::initOneDispatcher(AX_S32 vdGrp, const string &strFontPath, AX_U32 nDispType) {
+    auto dispatcher = make_unique<CDispatcher>();
+    if (!dispatcher) {
+        LOG_M_E(TAG, "%s: create dispatcher %d instance fail", __func__, vdGrp);
+        return AX_FALSE;
+    } else {
+        if (m_dispObserverSecondary) {
+            dispatcher->RegObserver(m_dispObserverSecondary.get());
+        }
+        if (m_dispObserver) {
+            dispatcher->RegObserver(m_dispObserver.get());
+        }
+
+        if (m_mapVencObserver[vdGrp]) {
+            dispatcher->RegObserver(m_mapVencObserver[vdGrp].get());
+        }
+
+        if (m_jpegEncoder) {
+            dispatcher->RegJpegStage(m_jpegEncoder.get());
+        }
+    }
+
+    DISPATCH_ATTR_T stAttr;
+    stAttr.vdGrp = vdGrp;
+    stAttr.strBmpFontPath = strFontPath;
+    stAttr.nDepth = -1;
+    stAttr.enDispType = AX_DISP_TYPE(nDispType);
+    if (!dispatcher->Init(stAttr)) {
+        return AX_FALSE;
+    }
+
+    m_mapDispatchObserver[vdGrp] = CObserverMaker::CreateObserver<CDispatchObserver>(dispatcher.get(), DISPVO_CHN);
+    if (!m_mapDispatchObserver[vdGrp]) {
+        LOG_M_E(TAG, "%s: create dispatch %d observer instance fail", __func__, vdGrp);
+        return AX_FALSE;
+    }
+
+    m_mapDispatcher.emplace(vdGrp, std::move(dispatcher));
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::initOneDetector(AX_S32 vdGrp, const DETECT_CONFIG_T& detectConfig) {
+    DETECTOR_ATTR_T tDetectAttr;
+    tDetectAttr.nSkipRate = detectConfig.nSkipRate;
+    tDetectAttr.nW = detectConfig.nW;
+    tDetectAttr.nH = detectConfig.nH;
+    tDetectAttr.nDepth = detectConfig.nDepth;
+    tDetectAttr.strModelPath = detectConfig.strModelPath;
+    tDetectAttr.nChannelNum = AX_MIN(detectConfig.nChannelNum, DETECTOR_MAX_CHN_NUM);
+    for (AX_U32 i = 0; i < tDetectAttr.nChannelNum; ++i) {
+        tDetectAttr.tChnAttr[i].nPPL = detectConfig.tChnParam[i].nPPL;
+        tDetectAttr.tChnAttr[i].nVNPU = detectConfig.tChnParam[i].nVNPU;
+        tDetectAttr.tChnAttr[i].bTrackEnable = detectConfig.tChnParam[i].bTrackEnable;
+    }
+
+    auto detect = make_unique<CDetector>();
+    if (!detect->Init(tDetectAttr)) {
+        return AX_FALSE;
+    }
+
+    m_mapDetectObserver[vdGrp] = CObserverMaker::CreateObserver<CDetectObserver>(detect.get(), DETECT_CHN);
+    if (!m_mapDetectObserver[vdGrp]) {
+        LOG_M_E(TAG, "%s: create detect observer fail", __func__);
+        return AX_FALSE;
+    }
+
+    m_mapDetect.emplace(vdGrp, std::move(detect));
+
+    return AX_TRUE;
+}
+
+AX_BOOL CBoxBuilder::initOneDecoder(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig) {
+    const COMPRESS_CONFIG_T fbc = CBoxConfig::GetInstance()->GetCompressConfig();
+    const DETECT_CONFIG_T &detCfg = CBoxConfig::GetInstance()->GetDetectConfig();
+
+    const STREAMER_INFO_T &stInfo = m_mapStreamer[vdGrp]->GetStreamInfo();
+
+    VDEC_ATTR_T tGrpAttr;
+    tGrpAttr.enCodecType = stInfo.eVideoType;
+    tGrpAttr.nWidth = ALIGN_UP(streamConfig.nMaxGrpW, 16);  /* H264 MB 16x16 */
+    tGrpAttr.nHeight = ALIGN_UP(streamConfig.nMaxGrpH, 16); /* H264 MB 16x16 */
+
+    if (0 == streamConfig.nDefaultFps || STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
+        /* if default fps is 0 or RTSP, fps is parsed by streamer */
+        tGrpAttr.nFps = stInfo.nFps;
+    } else {
+        /* use configured fps for file streamer */
+        tGrpAttr.nFps = streamConfig.nDefaultFps;
+    }
+
+    if (STREAM_TYPE_E::FILE == stInfo.eStreamType) {
+        /* TODO: debug specified fps for VO module */
+        char name[32];
+        sprintf(name, "VDEC_GRP%d_DECODED_FPS", vdGrp);
+        const char *env = getenv(name);
+        if (env) {
+            tGrpAttr.nFps = atoi(env);
+        }
+    }
+
+    tGrpAttr.bPrivatePool = (2 == streamConfig.nUserPool) ? AX_TRUE : AX_FALSE;
+
+    if (STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
+        /* RTSP: always preview + frame mode */
+        tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
+        tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
+        tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
+    } else {
+        /* FILE: playback + frame or stream mode according configuration */
+        tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PLAYBACK;
+        if (0 == streamConfig.nInputMode) {
+            tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
+            tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
+        } else {
+            tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_STREAM;
+            tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxStreamBufSize;
+        }
+    }
+
+    for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
+        VDEC_CHN_ATTR_T &tChnAttr = tGrpAttr.stChnAttr[j];
+        switch (j) {
+            case VDEC_CHN0:
+                /* pp0 disable, because scaler is not support */
+                tChnAttr.bEnable = AX_FALSE;
+                break;
+            case DISPVO_CHN:
+                /* pp1 scaler max. 4096x2160 */
+                tChnAttr.bEnable = AX_TRUE;
+                tChnAttr.bLinked = AX_TRUE;
+                tChnAttr.stAttr.u32PicWidth = streamConfig.nChnW[j];
+                tChnAttr.stAttr.u32PicHeight = streamConfig.nChnH[j];
+                tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                if (0 == streamConfig.nLinkMode) {
+                    tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                } else {
+                    tChnAttr.stAttr.u32OutputFifoDepth = 0;
+                }
+                tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                tChnAttr.stAttr.stCompressInfo.enCompressMode = (AX_COMPRESS_MODE_E)(fbc.nMode);
+                if (AX_COMPRESS_MODE_LOSSY == fbc.nMode) {
+                    tChnAttr.stAttr.stCompressInfo.u32CompressLevel = fbc.nLv;
+                }
+                break;
+            case DETECT_CHN:
+                /* pp2 scaler max. 1920x1080 */
+                tChnAttr.bEnable = (detCfg.bEnable ? AX_TRUE : AX_FALSE);
+                if (tChnAttr.bEnable) {
+                    tChnAttr.bLinked = AX_FALSE; /* detect chn is not linked to vo */
+                    tChnAttr.stAttr.u32PicWidth = streamConfig.nChnW[j];
+                    tChnAttr.stAttr.u32PicHeight = streamConfig.nChnH[j];
+                    tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                    tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                    tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                    tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                    tChnAttr.stAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
+#ifdef __VDEC_PP_FRAME_CTRL__
+                    if (detCfg.nSkipRate > 1) {
+                        tChnAttr.stAttr.stOutputFrmRate.bFrmRateCtrl = AX_TRUE;
+                        tChnAttr.stAttr.stOutputFrmRate.f32DstFrmRate = stInfo.nFps * 1.0 / detCfg.nSkipRate;
+                    }
+#endif
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    m_mapVDecoder[vdGrp] = make_unique<CVideoDecoder>();
+    if (!m_mapVDecoder[vdGrp]) {
+        LOG_M_E(TAG, "%s: create video decoder %d instance fail", __func__, vdGrp);
+        return AX_FALSE;
+    }
+
+    if (!m_mapVDecoder[vdGrp]->Init(tGrpAttr)) {
+        return AX_FALSE;
+    }
+
+    /* register vdec to streamer */
+    m_mapStreamer[vdGrp]->RegObserver(m_mapVDecoder[vdGrp].get());
+
+    if (!streamConfig.nLinkMode) {
+        m_mapVDecoder[vdGrp]->RegisterObserver(DISPVO_CHN, m_mapDispatchObserver[vdGrp].get());
+    }
+
+    if (m_mapDetectObserver[vdGrp]) {
+        m_mapVDecoder[vdGrp]->RegisterObserver(DETECT_CHN, m_mapDetectObserver[vdGrp].get());
+    }
+
+    for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
+        if (!tGrpAttr.stChnAttr[j].bEnable) {
+            continue;
+        }
+
+        VDEC_CHN_ATTR_T &stChn = tGrpAttr.stChnAttr[j];
+        AX_U32 nBlkSize = CVideoDecoder::GetBlkSize(stChn.stAttr.u32PicWidth, stChn.stAttr.u32PicHeight, tGrpAttr.enCodecType,
+                                                    &stChn.stAttr.stCompressInfo, stChn.stAttr.enImgFormat);
+
+        if (tGrpAttr.bPrivatePool) {
+            /* fixme: we should calculate blksize by SPS such as sps.frame_cropping_flags */
+            stChn.stAttr.u32FrameBufSize = nBlkSize;
+            stChn.stAttr.u32FrameBufCnt = streamConfig.nChnDepth[j];
+            m_mapVDecoder[vdGrp]->SetChnAttr(j, stChn.stAttr);
+            continue;
+        }
+
+        if (0 == streamConfig.nUserPool) {
+            CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, streamConfig.nChnDepth[j]);
+            LOG_M_C(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", vdGrp, j, nBlkSize, streamConfig.nChnDepth[j]);
+        } else {
+            AX_POOL_CONFIG_T stPoolConfig;
+            memset(&stPoolConfig, 0, sizeof(stPoolConfig));
+            stPoolConfig.MetaSize = 4096;
+            stPoolConfig.BlkSize = nBlkSize;
+            stPoolConfig.BlkCnt = streamConfig.nChnDepth[j];
+            stPoolConfig.IsMergeMode = AX_FALSE;
+            stPoolConfig.CacheMode = POOL_CACHE_MODE_NONCACHE;
+            sprintf((AX_CHAR *)stPoolConfig.PoolName, "vdec_%d_pp%d_pool", vdGrp, j);
+            AX_POOL pool = CAXPoolManager::GetInstance()->CreatePool(stPoolConfig);
+            if (AX_INVALID_POOLID == pool) {
+                return AX_FALSE;
+            }
+
+            if (!m_mapVDecoder[vdGrp]->AttachPool((AX_VDEC_CHN)j, pool)) {
+                return AX_FALSE;
+            }
+
+            LOG_M_C(TAG, "pool %2d (blkSize %d blkCount %d) is attached to VDEC vdGrp %d vdChn %d", pool, stPoolConfig.BlkSize,
+                    stPoolConfig.BlkCnt, vdGrp, j);
+        }
+    }
+
+    if (0 == streamConfig.nUserPool) {
+        if (!CAXPoolManager::GetInstance()->CreateFloorPlan(512)) {
+            return AX_FALSE;
+        }
+    }
+    return AX_TRUE;
 }
 
 

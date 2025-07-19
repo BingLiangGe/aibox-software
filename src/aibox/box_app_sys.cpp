@@ -140,9 +140,9 @@ AX_S32 CBoxAppSys::APP_VDEC_Init(AX_VOID) {
 AX_S32 CBoxAppSys::APP_VENC_Init(AX_VOID) {
     AX_VENC_MOD_ATTR_T stModAttr;
     memset(&stModAttr, 0, sizeof(stModAttr));
-    stModAttr.enVencType = AX_VENC_VIDEO_ENCODER;
+    stModAttr.enVencType = AX_VENC_MULTI_ENCODER;
     stModAttr.stModThdAttr.bExplicitSched = AX_FALSE;
-    stModAttr.stModThdAttr.u32TotalThreadNum = 1;
+    stModAttr.stModThdAttr.u32TotalThreadNum = 2;
     AX_S32 ret = AX_VENC_Init(&stModAttr);
     if (0 != ret) {
         LOG_E("%s: AX_VENC_Init() fail, ret = 0x%x", __func__, ret);

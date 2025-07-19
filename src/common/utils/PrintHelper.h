@@ -15,7 +15,6 @@
 #include "AppLogApi.h"
 #include "ElapsedTimer.hpp"
 #include "GlobalDef.h"
-#include "OptionHelper.h"
 #include "ax_isp_api.h"
 #include "ax_vin_api.h"
 
@@ -76,24 +75,6 @@ typedef struct _VENC_PRINT_INFO_T {
                 nVencPeriodFrames[i] = 0;
             }
         }
-    }
-
-    AX_BOOL SLT_CheckResult() {
-        /* Check framerate of main path */
-        AX_F64 fFPS = nVencPeriodFrames[0] * 1.0 / COptionHelper::GetInstance()->GetSLTFpsCheckFreq();
-        if (abs(fFPS - nVencTargetFPS[0]) > COptionHelper::GetInstance()->GetSLTFpsDiff()) {
-            printf("[ERROR] FRTDemo-ITS: fps = %.2f\n", fFPS);
-            return AX_FALSE;
-        } else {
-            AX_CHAR szHMS[16] = {0};
-            LOG_M_C("VENC", "[%d] [%s] fps %5.2f, recv %d", 0, CElapsedTimer::GetInstance()->GetLocalTime(&szHMS[0], 16),
-                    nVencPeriodFrames[0] * 1.0 / COptionHelper::GetInstance()->GetSLTFpsCheckFreq(),
-                    nVencReceivedFrames[0] > 0 ? nVencReceivedFrames[0] - 1 : 0); /* Ignore the header frame */
-
-            nVencPeriodFrames[0] = 0;
-        }
-
-        return AX_TRUE;
     }
 
     AX_VOID FinalPrint() {
@@ -345,9 +326,6 @@ public:
     AX_VOID Reset(PRINT_HELPER_MOD_E eModType, AX_U32 nChn);
     AX_VOID Add(PRINT_HELPER_MOD_E eModType, AX_U32 nPipe, AX_U32 nChn);
     AX_VOID Reset(PRINT_HELPER_MOD_E eModType, AX_U32 nPipe, AX_U32 nChn);
-    AX_VOID SetSLTTargetFPS(PRINT_HELPER_MOD_E eModType, AX_U32 nChn, AX_U32 nTargetFPS);
-    AX_S32 GetSLTResult() const;
-    AX_VOID SetSLTResult(AX_S32 nRet);
     AX_S32 GetVencFramerate(AX_U32 nChn);
 
 private:
@@ -356,7 +334,6 @@ private:
 
 protected:
     AX_VOID PrintThreadFunc(CPrintHelper* pCaller);
-    AX_VOID SLTThreadFunc(CPrintHelper* pCaller);
 
 private:
     AX_BOOL m_bEnableStart{AX_FALSE};

@@ -23,17 +23,18 @@ OUTPUT              := $(TARGET_OUT_PATH)/obj
 SRCS                :=
 SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
                        $(wildcard $(SRC_PATH)/component/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/rtsp/AXRTSPClient.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/rtsp/RtspDamon.cpp) \
+                       $(wildcard $(COMMON_SRC_PATH)/rtsp/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/vdec/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/vdec/stream/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/log/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/stage/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/vo/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/encoder/VideoEncoder.cpp) \
+                       $(wildcard $(COMMON_SRC_PATH)/encoder/*.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/mp4enc/Mpeg4Encoder.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/pool/AXPoolManager.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/utils/ElapsedTimer.cpp) \
+                       $(wildcard $(COMMON_SRC_PATH)/utils/FramerateCtrlHelper.cpp) \
+                       $(wildcard $(COMMON_SRC_PATH)/utils/PrintHelper.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/utils/yuv/BmpOSD.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/utils/yuv/YuvHandler.cpp) \
                        $(wildcard $(COMMON_SRC_PATH)/utils/SpsParser.cpp) \
@@ -45,6 +46,9 @@ SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
 
 CINCLUDE            := -I$(SRC_PATH) \
                        -I$(SRC_PATH)/component \
+                       -I$(COMMON_SRC_PATH)/audio \
+                       -I$(COMMON_SRC_PATH)/config/json \
+                       -I$(COMMON_SRC_PATH)/config_parser \
                        -I$(COMMON_SRC_PATH)/header \
                        -I$(COMMON_SRC_PATH)/rtsp \
 					   -I$(COMMON_SRC_PATH)/vdec \
@@ -61,7 +65,7 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(COMMON_SRC_PATH)/encoder\
                        -I$(COMMON_SRC_PATH)/mp4enc \
                        -I$(COMMON_SRC_PATH)/config/ini \
-                       -I$(COMMON_SRC_PATH)/ppl/nvr/hal \
+                       -I$(COMMON_SRC_PATH)/option_helper \
                        -I$(THIRD_PARTY_PATH)/ax/arm64/include \
                        -I$(THIRD_PARTY_PATH)/ffmpeg/arm64/include \
                        -I$(THIRD_PARTY_PATH)/openssl/arm64/include \
@@ -133,9 +137,9 @@ INSTALL_TARGET      := $(TARGET)
 INSTALL_TARGET      += $(DEMO_BIN_PATH)/*
 
 # lib
-MOD_TARGET_PATH := $(ROOTFS_TARGET_PATH)/bin/aibox
-INSTALL_LIB     := $(THIRD_PARTY_PATH)/rtc/arm64/lib/libloongrtcsdk.so
-INSTALL_LIB     += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/libsqlite3.*
+MOD_TARGET_PATH     := $(ROOTFS_TARGET_PATH)/bin/aibox
+INSTALL_LIB         := $(THIRD_PARTY_PATH)/rtc/arm64/lib/libloongrtcsdk.so
+INSTALL_LIB         += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/libsqlite3.so
 
 # link
 LINK = $(CC)
