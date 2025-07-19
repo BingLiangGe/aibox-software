@@ -76,7 +76,8 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
                        -I$(THIRD_PARTY_PATH)/rtc/arm64/include \
                        -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include
+                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include \
+                       -I$(THIRD_PARTY_PATH)/opencv/arm64/include/opencv4
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -91,6 +92,7 @@ TARGET              := $(TARGET_OUT_PATH)/$(MOD_NAME)
 CPPFLAGS            := --std=c++11
 CFLAGS              := $(CPPFLAGS) -Wall -Wl,-rpath-link=$(THIRD_PARTY_PATH)/ax/arm64/lib:$(THIRD_PARTY_PATH)/ffmpeg/arm64/lib:-L$(THIRD_PARTY_PATH)/openssl/arm64/lib:-L$(THIRD_PARTY_PATH)/mp4/arm64/lib
 CFLAGS              += -DAPP_BUILD_VERSION=\"$(SDK_VERSION)\"
+CFLAGS              += -fopenmp
 
 # internal debug
 # CFLAGS            += -D__BOX_DEBUG__
@@ -130,6 +132,13 @@ CLIB                += -L$(THIRD_PARTY_PATH)/live/arm64/lib -lliveMedia -lgroups
 CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
 CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
 CLIB                += -L$(THIRD_PARTY_PATH)/jsoncpp/arm64/lib -ljsoncpp
+
+# OpenCV
+CLIB += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib
+CLIB += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib/opencv4/3rdparty/
+CLIB += -lopencv_core -ldl -lm -lpthread -lrt -ltegra_hal -lzlib -littnotify -ltegra_hal
+CLIB += -lopencv_imgproc -lopencv_core -ldl -lm -lpthread -lrt -ltegra_hal
+CLIB += -lopencv_imgcodecs -lopencv_core -lopencv_imgproc -ldl -lm -lpthread -lrt -ltegra_hal -llibjpeg-turbo -llibwebp -llibpng -llibtiff -llibopenjp2  -lzlib
 
 # install
 INSTALL_DIR         := $(ROOTFS_TARGET_PATH)/bin/aibox

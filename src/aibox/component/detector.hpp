@@ -15,6 +15,7 @@
 #include "AXResource.hpp"
 #include "AXThread.hpp"
 #include "ax_skel_api.h"
+// #include "box_yolo11.hpp"
 
 #define DETECTOR_MAX_CHN_NUM 32
 

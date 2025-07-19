@@ -191,21 +191,7 @@ AX_S32 CBoxAppSys::APP_SYS_DeInit(AX_VOID) {
 AX_S32 CBoxAppSys::APP_NPU_Init(AX_VOID) {
     AX_ENGINE_NPU_ATTR_T stAttr;
     memset(&stAttr, 0, sizeof(stAttr));
-
-    CBoxConfig* pConfig = CBoxConfig::GetInstance();
-    if (!pConfig->Init()) {
-        LOG_E("%s: load box config file fail", __func__);
-        return -1;
-    }
-    DETECT_CONFIG_T detectConfig = pConfig->GetDetectConfig();
-
-    if (detectConfig.nVnpuMode >= AX_ENGINE_VIRTUAL_NPU_BUTT) {
-        LOG_E("%s: nVnpuMode error: %d", __func__, detectConfig.nVnpuMode);
-        return -1;
-    }
-
-    stAttr.eHardMode = (AX_ENGINE_NPU_MODE_T)detectConfig.nVnpuMode;
-
+    stAttr.eHardMode = AX_ENGINE_VIRTUAL_NPU_DISABLE;
     AX_S32 ret = AX_ENGINE_Init(&stAttr);
     if (0 != ret) {
         LOG_E("%s: AX_ENGINE_Init() fail, ret = 0x%x", __func__, ret);
