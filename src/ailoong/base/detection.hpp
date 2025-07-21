@@ -28,6 +28,7 @@
 #include <string>
 namespace detection
 {
+    // 网格和步长信息
     typedef struct
     {
         int grid0;
@@ -35,36 +36,34 @@ namespace detection
         int stride;
     } GridAndStride;
 
-    typedef struct Object
-    {
-        cv::Rect_<float> rect;
-        int label;
-        float prob;
-        cv::Point2f landmark[5];
-        /* for yolov5-seg */
-        cv::Mat mask;
-        std::vector<float> mask_feat;
-        std::vector<float> kps_feat;
-        /* for yolov8-obb */
-        float angle;
+    typedef struct Object {
+        cv::Rect_<float> rect;  // 矩形框
+        int label;              // 类别标签
+        float prob;             // 置信度
+        cv::Point2f landmark[5]; // 关键点(如人脸5点)
+        cv::Mat mask;           // 分割掩码
+        std::vector<float> mask_feat; // 掩码特征
+        std::vector<float> kps_feat;  // 关键点特征
+        float angle;            // 旋转角度(用于旋转框)
     } Object;
 
     /* for palm detection */
-    typedef struct PalmObject
-    {
+    typedef struct PalmObject {
         cv::Rect_<float> rect;
         float prob;
-        cv::Point2f vertices[4];
-        cv::Point2f landmarks[7];
-        cv::Mat affine_trans_mat;
-        cv::Mat affine_trans_mat_inv;
+        cv::Point2f vertices[4];  // 手掌4个顶点
+        cv::Point2f landmarks[7]; // 手掌7个关键点
+        cv::Mat affine_trans_mat; // 仿射变换矩阵
+        cv::Mat affine_trans_mat_inv; // 逆仿射变换矩阵
     } PalmObject;
 
+    // 计算sigmoid函数值
     static inline float sigmoid(float x)
     {
         return static_cast<float>(1.f / (1.f + exp(-x)));
     }
 
+    // 计算softmax归一化
     static float softmax(const float* src, float* dst, int length)
     {
         const float alpha = *std::max_element(src, src + length);
@@ -90,6 +89,7 @@ namespace detection
         return inter.area();
     }
 
+    // 对检测结果按置信度降序排序
     template<typename T>
     static void qsort_descent_inplace(std::vector<T>& faceobjects, int left, int right)
     {
@@ -136,6 +136,7 @@ namespace detection
         qsort_descent_inplace(faceobjects, 0, faceobjects.size() - 1);
     }
 
+    // 对已排序的检测结果执行非极大值抑制
     template<typename T>
     static void nms_sorted_bboxes(const std::vector<T>& faceobjects, std::vector<int>& picked, float nms_threshold)
     {
@@ -643,6 +644,7 @@ namespace detection
         }
     }
 
+    // 解析YOLOv5模型输出生成候选框
     static void generate_proposals_yolov5(int stride, const float* feat, float prob_threshold, std::vector<Object>& objects,
                                           int letterbox_cols, int letterbox_rows, const float* anchors, float prob_threshold_unsigmoid, int cls_num = 80)
     {
@@ -1128,6 +1130,7 @@ namespace detection
         }
     }
 
+    // 解析YOLOv8模型输出
     static void generate_proposals_yolov8(int stride, const float* dfl_feat, const float* cls_feat, const float* cls_idx, float prob_threshold, std::vector<Object>& objects,
                                           int letterbox_cols, int letterbox_rows, int cls_num = 80)
     {
@@ -1594,7 +1597,7 @@ namespace detection
         }
     }
 
-        static void generate_proposals_yolo_world(int stride, const float* feat_cls, const float* feat_reg, float exp, float bias, float prob_threshold, std::vector<Object>& objects,
+    static void generate_proposals_yolo_world(int stride, const float* feat_cls, const float* feat_reg, float exp, float bias, float prob_threshold, std::vector<Object>& objects,
                                               int letterbox_cols, int letterbox_rows, int cls_num = 80)
     {
         int feat_w = letterbox_cols / stride;
@@ -1997,6 +2000,8 @@ namespace detection
         cv::imwrite(std::string(output_name) + ".jpg", image);
     }
 
+    // 反letterbox变换(将检测结果映射回原始图像坐标)
+    // 将letterbox处理后的坐标映射回原始图像
     void reverse_letterbox(std::vector<Object>& proposal, std::vector<Object>& objects, int letterbox_rows, int letterbox_cols, int src_rows, int src_cols)
     {
         float scale_letterbox;
@@ -2047,6 +2052,7 @@ namespace detection
         }
     }
 
+    // 获取最终检测框(无letterbox情况)
     void get_out_bbox_no_letterbox(std::vector<Object>& proposals, std::vector<Object>& objects, const float nms_threshold, int model_h, int model_w, int src_rows, int src_cols)
     {
         qsort_descent_inplace(proposals);
@@ -2204,6 +2210,7 @@ namespace detection
         }
     }
 
+    // 获取带分割掩码的检测结果
     void get_out_bbox_mask(std::vector<Object>& proposals, std::vector<Object>& objects, const float* mask_proto, int mask_proto_dim, int mask_stride, const float nms_threshold, int letterbox_rows, int letterbox_cols, int src_rows, int src_cols)
     {
         qsort_descent_inplace(proposals);
@@ -2297,6 +2304,7 @@ namespace detection
         }
     }
 
+    // 获取带关键点的检测结果
     void get_out_bbox_kps(std::vector<Object>& proposals, std::vector<Object>& objects, const float nms_threshold, int letterbox_rows, int letterbox_cols, int src_rows, int src_cols)
     {
         qsort_descent_inplace(proposals);

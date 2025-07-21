@@ -71,6 +71,8 @@
         "unordered_set": "cpp",
         "shared_mutex": "cpp",
         "complex": "cpp",
-        "typeindex": "cpp"
+        "typeindex": "cpp",
+        "ax_global_type.h": "c",
+        "file.hpp": "c"
     }
 }

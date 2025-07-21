@@ -30,19 +30,19 @@
 
 namespace pose
 {
-    typedef struct
-    {
-        float x;
-        float y;
-        float score;
+    typedef struct {
+        float x;        // x坐标
+        float y;        // y坐标
+        float score;    // 置信度分数
     } ai_point_t;
 
-    struct skeleton
-    {
-        int connection[2];
-        int left_right_neutral;
+    struct skeleton {
+        int connection[2];      // 连接的两个关键点索引
+        int left_right_neutral; // 连接线类型(0=左/1=右/其他=中性)
     };
 
+    // 骨架连接定义
+    // 人体骨架连接
     std::vector<skeleton> pairs = {{15, 13, 0},
                                    {13, 11, 0},
                                    {16, 14, 0},
@@ -62,6 +62,7 @@ namespace pose
                                    {2, 4, 0},
                                    {0, 5, 0},
                                    {0, 6, 0}};
+    // 手部骨架连接
     std::vector<skeleton> hand_pairs = {{0, 1, 0},
                                         {1, 2, 0},
                                         {2, 3, 0},
@@ -82,6 +83,7 @@ namespace pose
                                         {17, 18, 4},
                                         {18, 19, 4},
                                         {19, 20, 4}};
+    // 动物骨架连接
     std::vector<skeleton> animal_pairs = {{19, 15, 0},
                                           {18, 14, 0},
                                           {17, 13, 0},
@@ -103,21 +105,21 @@ namespace pose
                                           {0, 4, 0},
                                           {1, 4, 0}};
 
-    typedef struct ai_body_parts_s
-    {
-        std::vector<ai_point_t> keypoints;
-        int32_t img_width = 0;
-        int32_t img_heigh = 0;
-        uint64_t timestamp = 0;
+    // 人体姿态结果
+    typedef struct ai_body_parts_s {
+        std::vector<ai_point_t> keypoints; // 关键点数组
+        int32_t img_width = 0;             // 图像宽度
+        int32_t img_heigh = 0;             // 图像高度
+        uint64_t timestamp = 0;            // 时间戳
     } ai_body_parts_s;
 
     typedef struct ai_hand_parts_s
     {
-        std::vector<ai_point_t> keypoints;
-        int32_t hand_side = 0; //0-left hand,1-right hand
-        int32_t img_width = 0;
-        int32_t img_heigh = 0;
-        uint64_t timestamp = 0;
+        std::vector<ai_point_t> keypoints; // 关键点数组
+        int32_t hand_side = 0;             // 手部侧别(0=左手,1=右手)
+        int32_t img_width = 0;             // 图像宽度
+        int32_t img_heigh = 0;             // 图像高度
+        uint64_t timestamp = 0;            // 时间戳
     } ai_hand_parts_s;
 
     typedef struct ai_animal_parts_s
@@ -128,6 +130,50 @@ namespace pose
         uint64_t timestamp = 0;
     } ai_animal_parts_s;
 
+    /*
+    人体姿态估计流程
+    // 1. 准备输入
+    cv::Mat image = cv::imread("person.jpg");
+    int img_w = image.cols, img_h = image.rows;
+
+    // 2. 模型推理获取输出热图
+    float* heatmap = ...; // 假设已获取热图数据
+
+    // 3. 后处理
+    ai_body_parts_s pose;
+    post_process(heatmap, pose, 17, img_h, img_w); // 17个关键点
+
+    // 4. 可视化
+    draw_result(image, pose, 17, 256, 256); // 假设模型输入256x256
+    cv::imwrite("output.jpg", image);
+    */
+
+    /*
+    手部姿态估计流程
+    // 1. 准备输入...
+
+    // 2. 模型推理获取输出
+    float* point_data = ...; // 关键点坐标
+    float* score_data = ...; // 侧别分数
+
+    // 3. 后处理
+    ai_hand_parts_s hand_pose;
+    post_process_hand(point_data, score_data, hand_pose, 21, img_h, img_w); // 21个关键点
+
+    // 4. 可视化
+    draw_result_hand(image, hand_pose, 21);
+    */
+
+    /*
+    关键点查找函数
+    float* buf,          // 输入热图数据
+    int width,           // 热图宽度
+    int height,          // 热图高度
+    int* max_idx_width,  // 输出最大值的x索引
+    int* max_idx_height, // 输出最大值的y索引
+    float* max_value,    // 输出最大值
+    int c                // 当前通道
+    */
     static inline void find_max_2d(float* buf, int width, int height, int* max_idx_width, int* max_idx_height, float* max_value, int c)
     {
         float* ptr = buf;
@@ -149,6 +195,14 @@ namespace pose
         }
     }
 
+    /*
+    人体姿态可视化
+    cv::Mat img,             // 输入图像
+    ai_body_parts_s& pose,   // 姿态结果
+    int joints_num,          // 关键点数量
+    int model_w,             // 模型输入宽度
+    int model_h              // 模型输入高度
+    */
     static inline void draw_result(cv::Mat img, ai_body_parts_s& pose, int joints_num, int model_w, int model_h)
     {
         for (int i = 0; i < joints_num; i++)
@@ -241,6 +295,15 @@ namespace pose
         }
     }
 
+    /*
+    带检测框的人体姿态可视化
+    cv::Mat img,             // 输入图像
+    ai_body_parts_s& pose,   // 姿态结果
+    int joints_num,          // 关键点数量
+    int model_w,             // 模型输入宽度
+    int model_h              // 模型输入高度
+    const detection::Object& obj
+    */
     static inline void draw_result(cv::Mat img, ai_body_parts_s& pose, int joints_num, int model_w, int model_h, const detection::Object& obj)
     {
         for (int i = 0; i < joints_num; i++)
@@ -299,6 +362,8 @@ namespace pose
         if (x + label_size.width > img.cols)
             x = img.cols - label_size.width;
 
+        // 绘制关键点和骨架
+        // 额外绘制检测框和置信度标签
         cv::rectangle(img, cv::Rect(cv::Point(x, y), cv::Size(label_size.width, label_size.height + baseLine)),
                       cv::Scalar(255, 255, 255), -1);
 
@@ -307,6 +372,12 @@ namespace pose
         cv::imwrite("./pose_ppl_out.png", img);
     }
 
+    /*
+    手部姿态可视化
+    cv::Mat img,              // 输入图像
+    ai_hand_parts_s& pose,    // 手部姿态结果
+    int joints_num            // 关键点数量
+    */
     static inline void draw_result_hand(cv::Mat img, ai_hand_parts_s& pose, int joints_num)
     {
         for (int i = 0; i < joints_num; i++)
@@ -361,6 +432,14 @@ namespace pose
         cv::imwrite("./hand_pose_out.png", img);
     }
 
+    /*
+    人体姿态后处理
+    float* data,           // 模型输出热图
+    ai_body_parts_s& pose, // 输出姿态结果
+    int joint_num,         // 关键点数量
+    int img_h,             // 图像高度
+    int img_w              // 图像宽度
+    */
     static inline void post_process(float* data, ai_body_parts_s& pose, int joint_num, int img_h, int img_w)
     {
         int heatmap_width = img_w / 4;
@@ -382,6 +461,13 @@ namespace pose
         }
     }
 
+    /*
+    float* data,             // 模型输出热图
+    ai_animal_parts_s& pose, // 输出动物姿态
+    int joint_num,           // 关键点数量
+    int img_h,               // 图像高度
+    int img_w                // 图像宽度
+    */
     static inline void animal_post_process(float* data, ai_animal_parts_s& pose, int joint_num, int img_h, int img_w)
     {
         int heatmap_width = img_w / 4;
@@ -403,6 +489,20 @@ namespace pose
         }
     }
 
+    /*
+    带偏移调整的姿态后处理
+    float* data1,        // x坐标数据
+    float* data2,        // y坐标数据
+    ai_body_parts_s& pose, // 输出姿态
+    int joint_num,       // 关键点数量
+    int img_h,           // 图像高度
+    int img_w,           // 图像宽度
+    int offset_top,      // 顶部偏移
+    int offset_left,     // 左侧偏移
+    int offset_x,        // x轴偏移
+    int offset_y,        // y轴偏移
+    float ratio)         // 缩放比例
+    */
     static inline void ppl_pose_post_process(float* data1, float* data2, ai_body_parts_s& pose, int joint_num, int img_h, int img_w, int offset_top, int offset_left, int offset_x, int offset_y, float ratio)
     {
         ai_point_t kp;
@@ -416,6 +516,14 @@ namespace pose
         }
     }
 
+    /*
+    float* point_data,     // 关键点坐标数据
+    float* score_data,     // 手部侧别分数
+    ai_hand_parts_s& pose, // 输出手部姿态
+    int joint_num,         // 关键点数量
+    int img_h,             // 图像高度
+    int img_w              // 图像宽度
+    */
     static inline void post_process_hand(float* point_data, float* score_data, ai_hand_parts_s& pose, int joint_num, int img_h, int img_w)
     {
         ai_point_t kp;

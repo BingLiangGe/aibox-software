@@ -81,6 +81,7 @@ namespace middleware
         delete[] io->pOutputs;
     }
 
+    // 为模型的输入输出分配内存
     static inline int prepare_io(AX_ENGINE_IO_INFO_T* info, AX_ENGINE_IO_T* io_data, INPUT_OUTPUT_ALLOC_STRATEGY strategy)
     {
         memset(io_data, 0, sizeof(*io_data));
@@ -140,6 +141,7 @@ namespace middleware
         return 0;
     }
 
+    // 将输入数据拷贝到已分配的输入缓冲区
     static int push_input(const std::vector<uint8_t>& data, AX_ENGINE_IO_T* io_t, AX_ENGINE_IO_INFO_T* info_t)
     {
         if (info_t->nInputSize != 1)
@@ -159,6 +161,7 @@ namespace middleware
         return 0;
     }
 
+    // 打印模型的输入输出张量信息
     static void print_io_info(AX_ENGINE_IO_INFO_T* io_info)
     {
         static std::map<AX_ENGINE_DATA_TYPE_T, const char*> data_type = {

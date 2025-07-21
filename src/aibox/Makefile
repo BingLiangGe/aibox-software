@@ -76,8 +76,7 @@ CINCLUDE            := -I$(SRC_PATH) \
                        -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
                        -I$(THIRD_PARTY_PATH)/rtc/arm64/include \
                        -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/opencv/arm64/include/opencv4
+                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -133,13 +132,6 @@ CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
 CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
 CLIB                += -L$(THIRD_PARTY_PATH)/jsoncpp/arm64/lib -ljsoncpp
 
-# OpenCV
-CLIB += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib
-CLIB += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib/opencv4/3rdparty/
-CLIB += -lopencv_core -ldl -lm -lpthread -lrt -ltegra_hal -lzlib -littnotify -ltegra_hal
-CLIB += -lopencv_imgproc -lopencv_core -ldl -lm -lpthread -lrt -ltegra_hal
-CLIB += -lopencv_imgcodecs -lopencv_core -lopencv_imgproc -ldl -lm -lpthread -lrt -ltegra_hal -llibjpeg-turbo -llibwebp -llibpng -llibtiff -llibopenjp2  -lzlib
-
 # install
 INSTALL_DIR         := $(ROOTFS_TARGET_PATH)/bin/aibox
 INSTALL_TARGET      := $(TARGET)
@@ -148,7 +140,7 @@ INSTALL_TARGET      += $(DEMO_BIN_PATH)/*
 # lib
 MOD_TARGET_PATH     := $(ROOTFS_TARGET_PATH)/bin/aibox
 INSTALL_LIB         := $(THIRD_PARTY_PATH)/rtc/arm64/lib/libloongrtcsdk.so
-INSTALL_LIB         += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/libsqlite3.so
+INSTALL_LIB         += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/*.so
 
 # link
 LINK = $(CC)

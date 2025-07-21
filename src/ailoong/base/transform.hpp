@@ -28,14 +28,24 @@
 #include <string>
 namespace transform
 {
+    /*
+    NHWC布局 (TensorFlow默认格式)
+    NCHW布局 (PyTorch默认格式)
+    函数用于将张量数据从NHWC内存布局转换为NCHW内存布局
+    input: 输入数据指针，NHWC格式
+    output: 输出数据指针，NCHW格式
+    h: 高度维度大小
+    w: 宽度维度大小
+    c: 通道维度大小
+    */
     static void nhwc2nchw(const float* input, float* output, int h, int w, int c)
     {
         int output_index = 0;
-        for (int i = 0; i < c; ++i)
+        for (int i = 0; i < c; ++i) // 外层循环：遍历通道维度 (c次)
         {
-            for (int j = 0; j < h; ++j)
+            for (int j = 0; j < h; ++j) // 中层循环：遍历高度维度 (h次)
             {
-                for (int k = 0; k < w; ++k)
+                for (int k = 0; k < w; ++k) // 内层循环：遍历宽度维度 (w次)
                 {
                     int input_index = j * w * c + k * c + i;
                     output[output_index++] = input[input_index];

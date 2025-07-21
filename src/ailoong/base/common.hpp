@@ -29,6 +29,7 @@
 
 namespace common
 {
+    // 简单的图像缩放处理，不进行letterbox填充
     // opencv mat(h, w)
     // resize cv::Size(dstw, dsth)
     void get_input_data_no_letterbox(const cv::Mat& mat, std::vector<uint8_t>& image, int model_h, int model_w, bool bgr2rgb = false)
@@ -41,6 +42,8 @@ namespace common
         }
     }
 
+    // 带letterbox填充的图像缩放处理，保持原始比例
+    // 在缩放后的图像四周填充黑色边框(letterbox)以达到目标尺寸
     void get_input_data_letterbox(cv::Mat mat, std::vector<uint8_t>& image, int letterbox_rows, int letterbox_cols, bool bgr2rgb = false)
     {
         /* letterbox process to support different letterbox size */
@@ -75,6 +78,7 @@ namespace common
         }
     }
 
+    // 中心裁剪预处理，先缩放再中心裁剪
     void get_input_data_centercrop(cv::Mat mat, std::vector<uint8_t>& image, int model_h, int model_w, bool bgr2rgb = false)
     {
         /* letterbox process to support different letterbox size */
