@@ -4,16 +4,12 @@ HOME_PATH		    := $(abspath $(CUR_PATH)/../..)
 include $(HOME_PATH)/build/color.mk
 include $(HOME_PATH)/build/config.mak
 
-PRJ_OUT_HOME        := $(HOME_PATH)/build/out
-OBJ_OUT_PATH        := $(PRJ_OUT_HOME)/objs
-PRJ_PKG_PATH        := $(HOME_PATH)
 SRC_PATH            := $(CUR_PATH)
+OUT_PATH            := $(MOD_TARGET_PATH)
+BUILD_PATH          := $(HOME_PATH)/build
+OBJ_OUT_PATH        := $(BUILD_PATH)/objs
 SRC_RELATIVE_PATH   := $(subst $(HOME_PATH)/,,$(SRC_PATH))
 TARGET_OUT_PATH     := $(OBJ_OUT_PATH)/$(SRC_RELATIVE_PATH)
-ROOTFS_TARGET_PATH  := $(PRJ_PKG_PATH)
-COMMON_SRC_PATH     := $(HOME_PATH)/src/common
-DEMO_BIN_PATH       := $(HOME_PATH)/src/aibox/bin
-THIRD_PARTY_PATH    := $(HOME_PATH)/third_party
 
 # output
 MOD_NAME            := aibox
@@ -23,60 +19,60 @@ OUTPUT              := $(TARGET_OUT_PATH)/obj
 SRCS                :=
 SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
                        $(wildcard $(SRC_PATH)/component/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/rtsp/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/vdec/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/vdec/stream/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/log/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/stage/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/vo/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/encoder/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/mp4enc/Mpeg4Encoder.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/pool/AXPoolManager.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/ElapsedTimer.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/FramerateCtrlHelper.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/PrintHelper.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/yuv/BmpOSD.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/yuv/YuvHandler.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/utils/SpsParser.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/config/ini/*.cpp) \
-                       $(wildcard $(COMMON_SRC_PATH)/linkage/Linker.cpp) \
-                       $(COMMON_SRC_PATH)/utils/ping4.cpp \
-                       $(COMMON_SRC_PATH)/utils/DiskHelper.cpp \
-                       $(COMMON_SRC_PATH)/utils/TimestampHelper.cpp
+                       $(wildcard $(HOME_PATH)/src/common/rtsp/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/vdec/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/vdec/stream/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/log/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/stage/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/vo/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/encoder/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/mp4enc/Mpeg4Encoder.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/pool/AXPoolManager.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/ElapsedTimer.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/FramerateCtrlHelper.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/PrintHelper.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/yuv/BmpOSD.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/yuv/YuvHandler.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/SpsParser.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/config/ini/*.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/linkage/Linker.cpp) \
+                       $(HOME_PATH)/src/common/utils/ping4.cpp \
+                       $(HOME_PATH)/src/common/utils/DiskHelper.cpp \
+                       $(HOME_PATH)/src/common/utils/TimestampHelper.cpp
 
 CINCLUDE            := -I$(SRC_PATH) \
                        -I$(SRC_PATH)/component \
-                       -I$(COMMON_SRC_PATH)/audio \
-                       -I$(COMMON_SRC_PATH)/config/json \
-                       -I$(COMMON_SRC_PATH)/config_parser \
-                       -I$(COMMON_SRC_PATH)/header \
-                       -I$(COMMON_SRC_PATH)/rtsp \
-					   -I$(COMMON_SRC_PATH)/vdec \
-                       -I$(COMMON_SRC_PATH)/encoder \
-                       -I$(COMMON_SRC_PATH)/vdec/stream \
-                       -I$(COMMON_SRC_PATH)/vdec/drv \
-                       -I$(COMMON_SRC_PATH)/utils \
-                       -I$(COMMON_SRC_PATH)/utils/yuv \
-                       -I$(COMMON_SRC_PATH)/linkage \
-                       -I$(COMMON_SRC_PATH)/log \
-                       -I$(COMMON_SRC_PATH)/stage \
-                       -I$(COMMON_SRC_PATH)/vo \
-                       -I$(COMMON_SRC_PATH)/pool \
-                       -I$(COMMON_SRC_PATH)/encoder\
-                       -I$(COMMON_SRC_PATH)/mp4enc \
-                       -I$(COMMON_SRC_PATH)/config/ini \
-                       -I$(COMMON_SRC_PATH)/option_helper \
-                       -I$(THIRD_PARTY_PATH)/ax/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/ffmpeg/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/openssl/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/mp4/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/live/arm64/include/BasicUsageEnvironment \
-                       -I$(THIRD_PARTY_PATH)/live/arm64/include/groupsock \
-                       -I$(THIRD_PARTY_PATH)/live/arm64/include/liveMedia \
-                       -I$(THIRD_PARTY_PATH)/live/arm64/include/UsageEnvironment \
-                       -I$(THIRD_PARTY_PATH)/rtc/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/sqlite3/arm64/include \
-                       -I$(THIRD_PARTY_PATH)/jsoncpp/arm64/include
+                       -I$(HOME_PATH)/src/common/audio \
+                       -I$(HOME_PATH)/src/common/config/json \
+                       -I$(HOME_PATH)/src/common/config_parser \
+                       -I$(HOME_PATH)/src/common/header \
+                       -I$(HOME_PATH)/src/common/rtsp \
+					   -I$(HOME_PATH)/src/common/vdec \
+                       -I$(HOME_PATH)/src/common/encoder \
+                       -I$(HOME_PATH)/src/common/vdec/stream \
+                       -I$(HOME_PATH)/src/common/vdec/drv \
+                       -I$(HOME_PATH)/src/common/utils \
+                       -I$(HOME_PATH)/src/common/utils/yuv \
+                       -I$(HOME_PATH)/src/common/linkage \
+                       -I$(HOME_PATH)/src/common/log \
+                       -I$(HOME_PATH)/src/common/stage \
+                       -I$(HOME_PATH)/src/common/vo \
+                       -I$(HOME_PATH)/src/common/pool \
+                       -I$(HOME_PATH)/src/common/encoder\
+                       -I$(HOME_PATH)/src/common/mp4enc \
+                       -I$(HOME_PATH)/src/common/config/ini \
+                       -I$(HOME_PATH)/src/common/option_helper \
+                       -I$(HOME_PATH)/third_party/ax/arm64/include \
+                       -I$(HOME_PATH)/third_party/ffmpeg/arm64/include \
+                       -I$(HOME_PATH)/third_party/openssl/arm64/include \
+                       -I$(HOME_PATH)/third_party/mp4/arm64/include \
+                       -I$(HOME_PATH)/third_party/live/arm64/include/BasicUsageEnvironment \
+                       -I$(HOME_PATH)/third_party/live/arm64/include/groupsock \
+                       -I$(HOME_PATH)/third_party/live/arm64/include/liveMedia \
+                       -I$(HOME_PATH)/third_party/live/arm64/include/UsageEnvironment \
+                       -I$(HOME_PATH)/third_party/rtc/arm64/include \
+                       -I$(HOME_PATH)/third_party/sqlite3/arm64/include \
+                       -I$(HOME_PATH)/third_party/jsoncpp/arm64/include
 
  OBJS               := $(SRCS:%.c=$(OUTPUT)/%.o)
  CPPOBJS            := $(SRCCPPS:%.cpp=$(OUTPUT)/%.o)
@@ -87,9 +83,14 @@ CINCLUDE            := -I$(SRC_PATH) \
 # exec
 TARGET              := $(TARGET_OUT_PATH)/$(MOD_NAME)
 
+AX_LIB_PATH         := $(HOME_PATH)/third_party/ax/arm64/lib
+FFMPEG_LIB_PATH     := $(HOME_PATH)/third_party/ffmpeg/arm64/lib
+OPENSSL_LIB_PATH    := $(HOME_PATH)/third_party/openssl/arm64/lib
+MP4_LIB_PATH        := $(HOME_PATH)/third_party/mp4/arm64/lib
+
 # build flags
 CPPFLAGS            := --std=c++11
-CFLAGS              := $(CPPFLAGS) -Wall -Wl,-rpath-link=$(THIRD_PARTY_PATH)/ax/arm64/lib:$(THIRD_PARTY_PATH)/ffmpeg/arm64/lib:-L$(THIRD_PARTY_PATH)/openssl/arm64/lib:-L$(THIRD_PARTY_PATH)/mp4/arm64/lib
+CFLAGS              := $(CPPFLAGS) -Wall -Wl,-rpath-link=$(AX_LIB_PATH):$(FFMPEG_LIB_PATH):$(OPENSSL_LIB_PATH):$(MP4_LIB_PATH)
 CFLAGS              += -DAPP_BUILD_VERSION=\"$(SDK_VERSION)\"
 CFLAGS              += -fopenmp
 
@@ -120,27 +121,26 @@ endif
 
 # dependency
 CLIB                := -lstdc++ -pthread -lm -lrt
-CLIB                += -L$(THIRD_PARTY_PATH)/ax/arm64/lib -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_engine -lax_skel -lax_vo
-CLIB                += -L$(THIRD_PARTY_PATH)/drm/arm64/lib -ldrm
-CLIB                += -L$(THIRD_PARTY_PATH)/ffmpeg/arm64/lib -lavcodec -lavutil -lavformat
-CLIB                += -L$(THIRD_PARTY_PATH)/openssl/arm64/lib -lssl -lcrypto
-CLIB                += -L$(THIRD_PARTY_PATH)/opencv/arm64/lib -lssl -lcrypto
-CLIB                += -L$(THIRD_PARTY_PATH)/mp4/arm64/lib -l:libmp4.a
-CLIB                += -L$(THIRD_PARTY_PATH)/libexif/arm64/lib -lexif
-CLIB                += -L$(THIRD_PARTY_PATH)/live/arm64/lib -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
-CLIB                += -L$(THIRD_PARTY_PATH)/rtc/arm64/lib -lloongrtcsdk
-CLIB                += -L$(THIRD_PARTY_PATH)/sqlite3/arm64/lib -lsqlite3
-CLIB                += -L$(THIRD_PARTY_PATH)/jsoncpp/arm64/lib -ljsoncpp
+CLIB                += -L$(HOME_PATH)/third_party/ax/arm64/lib -lax_sys -lax_vdec -lax_ivps -lax_venc -lax_engine -lax_skel -lax_vo
+CLIB                += -L$(HOME_PATH)/third_party/drm/arm64/lib -ldrm
+CLIB                += -L$(HOME_PATH)/third_party/ffmpeg/arm64/lib -lavcodec -lavutil -lavformat
+CLIB                += -L$(HOME_PATH)/third_party/openssl/arm64/lib -lssl -lcrypto
+CLIB                += -L$(HOME_PATH)/third_party/opencv/arm64/lib -lssl -lcrypto
+CLIB                += -L$(HOME_PATH)/third_party/mp4/arm64/lib -l:libmp4.a
+CLIB                += -L$(HOME_PATH)/third_party/libexif/arm64/lib -lexif
+CLIB                += -L$(HOME_PATH)/third_party/live/arm64/lib -lliveMedia -lgroupsock -lBasicUsageEnvironment -lUsageEnvironment
+CLIB                += -L$(HOME_PATH)/third_party/rtc/arm64/lib -lloongrtcsdk
+CLIB                += -L$(HOME_PATH)/third_party/sqlite3/arm64/lib -lsqlite3
+CLIB                += -L$(HOME_PATH)/third_party/jsoncpp/arm64/lib -ljsoncpp
 
 # install
-INSTALL_DIR         := $(ROOTFS_TARGET_PATH)/bin/aibox
+INSTALL_DIR         := $(MOD_TARGET_PATH)/bin
 INSTALL_TARGET      := $(TARGET)
-INSTALL_TARGET      += $(DEMO_BIN_PATH)/*
+INSTALL_TARGET      += $(SRC_PATH)/bin/*
 
 # lib
-MOD_TARGET_PATH     := $(ROOTFS_TARGET_PATH)/bin/aibox
-INSTALL_LIB         := $(THIRD_PARTY_PATH)/rtc/arm64/lib/libloongrtcsdk.so
-INSTALL_LIB         += $(THIRD_PARTY_PATH)/sqlite3/arm64/lib/*.so
+INSTALL_LIB         := $(HOME_PATH)/third_party/rtc/arm64/lib/libloongrtcsdk.so
+INSTALL_LIB         += $(HOME_PATH)/third_party/sqlite3/arm64/lib/*.so
 
 # link
 LINK = $(CC)

@@ -1,4 +1,4 @@
-SUBDIRS := src/aibox
+SUBDIRS := src/ailoong src/aibox
 
 ################################################################################
 #	prepare param
@@ -8,6 +8,8 @@ CUR_PATH                  := $(abspath $(dir $(MKFILE_PATH)))
 HOME_PATH                 := $(abspath $(CUR_PATH))
 
 include $(HOME_PATH)/build/config.mak
+
+MOD_TARGET_PATH     := $(HOME_PATH)/out
 
 ################################################################################
 #	set task
