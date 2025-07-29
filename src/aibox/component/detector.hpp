@@ -15,7 +15,6 @@
 #include "AXResource.hpp"
 #include "AXThread.hpp"
 #include "ax_skel_api.h"
-// #include "box_yolo11.hpp"
 
 #define DETECTOR_MAX_CHN_NUM 32
 
@@ -83,10 +82,10 @@ public:
 protected:
     AX_BOOL SkipFrame(const CAXFrame& axFrame);
     AX_VOID RunDetect(AX_VOID* pArg);
-    AX_VOID ClearQueue(AX_S32 nGrp);
+    AX_VOID ClearQueue();
 
 protected:
-    CAXLockQ<CAXFrame>* m_arrFrameQ{nullptr};
+    CAXLockQ<CAXFrame> m_arrFrameQ;
     DETECTOR_ATTR_T m_stAttr;
     CAXThread m_DetectThread;
     AX_SKEL_HANDLE m_hSkel[DETECTOR_MAX_CHN_NUM]{NULL};

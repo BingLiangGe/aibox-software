@@ -13,6 +13,7 @@
 #include "ax_vdec_api.h"
 #include "ax_venc_api.h"
 #include "ax_vo_api.h"
+#include "ax_skel_api.h"
 
 using namespace std;
 using namespace boxconf;
@@ -87,6 +88,7 @@ AX_BOOL CBoxAppSys::InitSysMods(AX_VOID) {
     m_arrMods.push_back({AX_FALSE, "DISP", AX_VO_Init, AX_VO_Deinit});
 #endif
     m_arrMods.push_back({AX_FALSE, "NPU", bind(&CBoxAppSys::APP_NPU_Init, this), bind(&CBoxAppSys::APP_NPU_DeInit, this)});
+    m_arrMods.push_back({AX_FALSE, "SKEL", bind(&CBoxAppSys::APP_SKEL_Init, this), bind(&CBoxAppSys::APP_SKEL_DeInit, this)});
 
     for (auto& m : m_arrMods) {
         AX_S32 ret = m.Init();
@@ -205,6 +207,70 @@ AX_S32 CBoxAppSys::APP_NPU_DeInit(AX_VOID) {
     AX_S32 ret = AX_ENGINE_Deinit();
     if (0 != ret) {
         LOG_E("%s: AX_ENGINE_Deinit() fail, ret = 0x%x", __func__, ret);
+        return ret;
+    }
+
+    return 0;
+}
+
+AX_S32 CBoxAppSys::APP_SKEL_Init(AX_VOID) {
+    CBoxConfig *pConfig = CBoxConfig::GetInstance();
+    DETECT_CONFIG_T detectConfig = pConfig->GetDetectConfig();
+    AX_SKEL_INIT_PARAM_T stInit;
+    memset(&stInit, 0, sizeof(stInit));
+    stInit.pStrModelDeploymentPath = detectConfig.strModelPath.c_str();
+    AX_S32 ret = AX_SKEL_Init(&stInit);
+    if (0 != ret) {
+        LOG_E("%s: AX_SKEL_Init fail, ret = 0x%x", __func__, ret);
+        return ret;
+    }
+
+    /* print SKEL version */
+    const AX_SKEL_VERSION_INFO_T *pstVersion = NULL;
+    ret = AX_SKEL_GetVersion(&pstVersion);
+    if (0 != ret) {
+        LOG_E("%s: AX_SKEL_GetVersion() fail, ret = 0x%x", __func__, ret);
+    } else {
+        if (pstVersion && pstVersion->pstrVersion) {
+            LOG_I("SKEL version: %s", pstVersion->pstrVersion);
+        }
+
+        AX_SKEL_Release((AX_VOID *)pstVersion);
+    }
+
+    /* check whether has FHVP model or not */
+    const AX_SKEL_CAPABILITY_T *pstCapability = NULL;
+    ret = AX_SKEL_GetCapability(&pstCapability);
+    if (0 != ret) {
+        LOG_E("%s: AX_SKEL_GetCapability() fail, ret = 0x%x", __func__, ret);
+        return ret;
+    } else {
+        AX_BOOL bFHVP{AX_FALSE};
+        if (pstCapability && 0 == pstCapability->nPPLConfigSize) {
+            LOG_E("%s: SKEL model has 0 PPL", __func__);
+        } else {
+            for (AX_U32 i = 0; i < pstCapability->nPPLConfigSize; ++i) {
+                if (AX_SKEL_PPL_HVCFP == pstCapability->pstPPLConfig[i].ePPL) {
+                    bFHVP = AX_TRUE;
+                    break;
+                }
+            }
+        }
+
+        AX_SKEL_Release((AX_VOID *)pstCapability);
+        if (!bFHVP) {
+            LOG_E("%s: SKEL not found FHVP model", __func__);
+            return -1;
+        }
+    }
+
+    return 0;
+}
+
+AX_S32 CBoxAppSys::APP_SKEL_DeInit(AX_VOID) {
+    AX_S32 ret = AX_SKEL_DeInit();
+    if (0 != ret) {
+        LOG_E("%s: AX_SKEL_DeInit() fail, ret = 0x%x", __func__, ret);
         return ret;
     }
 

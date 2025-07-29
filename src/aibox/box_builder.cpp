@@ -184,9 +184,8 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
         return AX_FALSE;
     }
 
-    CDecodeTask::GetInstance()->Start();
-
     /* [12]: Init video decoder */
+    CDecodeTask::GetInstance()->Start();
     if (!InitDecoder(streamConfig)) {
         return AX_FALSE;
     }
@@ -449,8 +448,8 @@ AX_BOOL CBoxBuilder::InitVenc(const STREAM_CONFIG_T& streamConfig) {
             tConfig.ePayloadType = PT_H264;
             tConfig.nGOP = stInfo.nFps==0 ? 30 : stInfo.nFps;
             tConfig.fFramerate = stInfo.nFps==0 ? 30 : stInfo.nFps;
-            tConfig.nWidth = streamConfig.nChnW[DISPVO_CHN];
-            tConfig.nHeight = streamConfig.nChnH[DISPVO_CHN];
+            tConfig.nWidth = m_disp->GetVideoLayout()[0].u32Width;
+            tConfig.nHeight = m_disp->GetVideoLayout()[0].u32Height;
             tConfig.nBufSize = 3840 * 2160 * 3 / 2;
             tConfig.nBitrate =  8192;
             tConfig.bFBC = AX_FALSE;
@@ -976,10 +975,9 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
 }
 
 AX_BOOL CBoxBuilder::WaitDone(AX_VOID) {
+    LOG_M_C(TAG, "%s: >>>>>>>>>>>>>>>> +++ <<<<<<<<<<<<<<<<<<<<<", __func__);
     STREAM_CONFIG_T streamConfig = CBoxConfig::GetInstance()->GetStreamConfig();
     m_linker.UnlinkAll();
-
-    CAXRtspServer::GetInstance()->Stop();
 
     for (auto &m : m_mapSataWritter) {
         if (m.second) {
@@ -1027,7 +1025,10 @@ AX_BOOL CBoxBuilder::WaitDone(AX_VOID) {
         }
     }
 
+    CAXRtspServer::GetInstance()->Stop();
+
     DeInit();
+    LOG_M_C(TAG, "%s: >>>>>>>>>>>>>>>> --- <<<<<<<<<<<<<<<<<<<<<", __func__);
     return AX_TRUE;
 }
 
@@ -1050,53 +1051,8 @@ AX_BOOL CBoxBuilder::QueryStreamsAllEof(AX_VOID) {
 }
 
 AX_BOOL CBoxBuilder::StopAllStreams(AX_VOID) {
+    LOG_M_C(TAG, "%s: >>>>>>>>>>>>>>>> +++ <<<<<<<<<<<<<<<<<<<<<", __func__);
     AX_U32 nCount = m_mapStreamer.size();
-    for (AX_U32 i = 0; i < nCount; ++i) {
-        if (m_mapSataWritter.size() > i && m_mapSataWritter[i]) {
-            m_mapStreamer[i]->UnRegObserver(m_mapSataWritter[i].get());
-        }
-
-        m_mapStreamer[i]->UnRegObserver(m_mapVDecoder[i].get());
-    }
-
-    for (AX_U32 i = 0; i < nCount; ++i) {
-        m_mapVDecoder[i]->UnRegisterObserver(DISPVO_CHN, m_mapDispatchObserver[i].get());
-
-        if (m_mapDetectObserver[i]) {
-            m_mapVDecoder[i]->UnRegisterObserver(DETECT_CHN, m_mapDetectObserver[i].get());
-        }
-    }
-
-    for (AX_U32 i = 0; i < nCount; ++i) {
-        if (m_mapVencObserver[i]) {
-            m_mapDispatcher[i]->UnRegObserver(m_mapVencObserver[i].get());
-        }
-
-        if (m_jpegEncoder) {
-            m_mapDispatcher[i]->UnRegJpegStage(m_jpegEncoder.get());
-        }
-    }
-
-    m_disp->Stop();
-    if (m_dispSecondary) {
-        m_dispSecondary->Stop();
-    }
-
-    for (auto &m : m_mapDispatcher) {
-        if (m_dispObserver) {
-            m.second->UnRegObserver(m_dispObserver.get());
-        }
-
-        if (m_dispObserverSecondary) {
-            m.second->UnRegObserver(m_dispObserverSecondary.get());
-        }
-
-        m.second->Clear();
-    }
-
-    for (auto &m : m_mapDetect) {
-        m.second->Clear();
-    }
 
     vector<thread> v;
     v.reserve(nCount);
@@ -1114,6 +1070,52 @@ AX_BOOL CBoxBuilder::StopAllStreams(AX_VOID) {
             m.join();
         }
     }
+
+    for (AX_U32 i = 0; i < nCount; ++i) {
+        if (m_mapSataWritter.size() > i && m_mapSataWritter[i]) {
+            m_mapStreamer[i]->UnRegObserver(m_mapSataWritter[i].get());
+        }
+
+        if (!m_mapStreamer[i]->UnRegObserver(m_mapVDecoder[i].get())) {
+            LOG_M_E(TAG, "UnRegObserver video decoder failed.");
+        }
+    }
+
+    for (AX_U32 i = 0; i < nCount; ++i) {
+        m_mapVDecoder[i]->UnRegisterObserver(DISPVO_CHN, m_mapDispatchObserver[i].get());
+
+        if (m_mapDetectObserver[i]) {
+            m_mapVDecoder[i]->UnRegisterObserver(DETECT_CHN, m_mapDetectObserver[i].get());
+        }
+    }
+
+    // for (AX_U32 i = 0; i < nCount; ++i) {
+    //     if (m_mapVencObserver[i]) {
+    //         m_mapDispatcher[i]->UnRegObserver(m_mapVencObserver[i].get());
+    //     }
+
+    //     if (m_jpegEncoder) {
+    //         m_mapDispatcher[i]->UnRegJpegStage(m_jpegEncoder.get());
+    //     }
+    // }
+
+    for (auto &m : m_mapDispatcher) {
+        if (m_dispObserver) {
+            m.second->UnRegObserver(m_dispObserver.get());
+        }
+
+        if (m_dispObserverSecondary) {
+            m.second->UnRegObserver(m_dispObserverSecondary.get());
+        }
+
+        m.second->Clear();
+    }
+
+    for (auto &m : m_mapDetect) {
+        m.second->Clear();
+    }
+
+    LOG_M_C(TAG, "%s: >>>>>>>>>>>>>>>> --- <<<<<<<<<<<<<<<<<<<<<", __func__);
 
     return AX_TRUE;
 }

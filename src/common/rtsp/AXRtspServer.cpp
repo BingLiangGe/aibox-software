@@ -36,6 +36,7 @@ AX_BOOL CAXRtspServer::Start() {
 }
 
 AX_BOOL CAXRtspServer::Stop() {
+    printf("rtsp server stop: <<<<< +++ >>>>>\n");
     m_bServerThreadWorking = AX_FALSE;
     m_chStopEventLoop = 1;
 
@@ -45,6 +46,7 @@ AX_BOOL CAXRtspServer::Stop() {
         m_pServerThread = nullptr;
     }
 
+    printf("rtsp server stop: <<<<< --- >>>>>\n");
     return AX_TRUE;
 }
 
@@ -146,7 +148,9 @@ AX_VOID CAXRtspServer::RtspServerThreadFunc() {
 
     while (m_bServerThreadWorking) {
         m_chStopEventLoop = 0;
+        printf("event loop: <<<<< +++ >>>>>\n");
         taskSchedular->doEventLoop(&m_chStopEventLoop);
+        printf("event loop: <<<<< --- >>>>>\n");
         if (m_bNeedRestartSessions) {
             DoRestartSessions();
         }

@@ -85,32 +85,11 @@ AX_VOID CDetector::RunDetect(AX_VOID *pArg) {
     LOG_M_C(DETECTOR, "detect thread is running");
 
     AX_U64 nFrameId = 0;
-    AX_U32 nCurrGrp = 0;
-    AX_U32 nNextGrp = 0;
-    const AX_U32 TOTAL_GRP_COUNT = m_stAttr.nGrpCount;
     CAXFrame axFrame;
-    AX_U32 nSkipCount = 0;
     while (m_DetectThread.IsRunning()) {
-        for (nCurrGrp = nNextGrp; nCurrGrp < TOTAL_GRP_COUNT; ++nCurrGrp) {
-            if (m_arrFrameQ[nCurrGrp].Pop(axFrame, 0)) {
-                nSkipCount = 0;
-                break;
-            }
-
-            if (++nSkipCount == TOTAL_GRP_COUNT) {
-                this_thread::sleep_for(chrono::microseconds(1000));
-                nSkipCount = 0;
-            }
-        }
-
-        if (nCurrGrp == TOTAL_GRP_COUNT) {
-            nNextGrp = 0;
+        if (!m_arrFrameQ.Pop(axFrame, 0)) {
+            this_thread::sleep_for(chrono::microseconds(1000));
             continue;
-        } else {
-            nNextGrp = nCurrGrp + 1;
-            if (nNextGrp == TOTAL_GRP_COUNT) {
-                nNextGrp = 0;
-            }
         }
 
         SKEL_FRAME_PRIVATE_DATA_T *pPrivData = m_skelData.borrow();
@@ -121,7 +100,7 @@ AX_VOID CDetector::RunDetect(AX_VOID *pArg) {
         } else {
             pPrivData->nSeqNum = axFrame.stFrame.stVFrame.stVFrame.u64SeqNum;
             pPrivData->nGrpId = axFrame.nGrp;
-            pPrivData->nSkelChn = axFrame.nGrp % m_stAttr.nChannelNum;
+            pPrivData->nSkelChn = 0;
         }
 
         AX_SKEL_FRAME_T skelFrame;
@@ -180,72 +159,11 @@ AX_BOOL CDetector::Init(const DETECTOR_ATTR_T &stAttr) {
     }
 
     /* define how many frames can skel to handle in parallel */
-    constexpr AX_U32 PARALLEL_FRAME_COUNT = 2;
-    m_skelData.reserve(stAttr.nGrpCount * PARALLEL_FRAME_COUNT);
+    m_skelData.reserve(1);
 
-    m_arrFrameQ = new (nothrow) CAXLockQ<CAXFrame>[stAttr.nGrpCount];
-    if (!m_arrFrameQ) {
-        LOG_M_E(DETECTOR, "%s: alloc queue fail", __func__);
-        return AX_FALSE;
-    } else {
-        for (AX_U32 i = 0; i < stAttr.nGrpCount; ++i) {
-            m_arrFrameQ[i].SetCapacity(-1);
-        }
-    }
-
-    /* [2]: SKEL init */
-    AX_SKEL_INIT_PARAM_T stInit;
-    memset(&stInit, 0, sizeof(stInit));
-    stInit.pStrModelDeploymentPath = m_stAttr.strModelPath.c_str();
-    AX_S32 ret = AX_SKEL_Init(&stInit);
-    if (0 != ret) {
-        LOG_M_E(DETECTOR, "%s: AX_SKEL_Init fail, ret = 0x%x", __func__, ret);
-
-        delete[] m_arrFrameQ;
-        m_arrFrameQ = nullptr;
-        return AX_FALSE;
-    }
+    m_arrFrameQ.SetCapacity(-1);
 
     do {
-        /* [3]: print SKEL version */
-        const AX_SKEL_VERSION_INFO_T *pstVersion = NULL;
-        ret = AX_SKEL_GetVersion(&pstVersion);
-        if (0 != ret) {
-            LOG_M_E(DETECTOR, "%s: AX_SKEL_GetVersion() fail, ret = 0x%x", __func__, ret);
-        } else {
-            if (pstVersion && pstVersion->pstrVersion) {
-                LOG_M_I(DETECTOR, "SKEL version: %s", pstVersion->pstrVersion);
-            }
-
-            AX_SKEL_Release((AX_VOID *)pstVersion);
-        }
-
-        /* [4]: check whether has FHVP model or not */
-        const AX_SKEL_CAPABILITY_T *pstCapability = NULL;
-        ret = AX_SKEL_GetCapability(&pstCapability);
-        if (0 != ret) {
-            LOG_M_E(DETECTOR, "%s: AX_SKEL_GetCapability() fail, ret = 0x%x", __func__, ret);
-            break;
-        } else {
-            AX_BOOL bFHVP{AX_FALSE};
-            if (pstCapability && 0 == pstCapability->nPPLConfigSize) {
-                LOG_M_E(DETECTOR, "%s: SKEL model has 0 PPL", __func__);
-            } else {
-                for (AX_U32 i = 0; i < pstCapability->nPPLConfigSize; ++i) {
-                    if (AX_SKEL_PPL_HVCFP == pstCapability->pstPPLConfig[i].ePPL) {
-                        bFHVP = AX_TRUE;
-                        break;
-                    }
-                }
-            }
-
-            AX_SKEL_Release((AX_VOID *)pstCapability);
-            if (!bFHVP) {
-                LOG_M_E(DETECTOR, "%s: SKEL not found FHVP model", __func__);
-                break;
-            }
-        }
-
         for (AX_U32 nChn = 0; nChn < m_stAttr.nChannelNum; ++nChn) {
             /* [5]: create SEKL handle */
             AX_SKEL_HANDLE_PARAM_T stHandleParam;
@@ -291,8 +209,7 @@ AX_BOOL CDetector::Init(const DETECTOR_ATTR_T &stAttr) {
 
             LOG_M_C(DETECTOR, "ppl %d, depth %d, cache depth %d, %dx%d", stHandleParam.ePPL, stHandleParam.nFrameDepth,
                     stHandleParam.nFrameCacheDepth, stHandleParam.nWidth, stHandleParam.nHeight);
-            ret = AX_SKEL_Create(&stHandleParam, &m_hSkel[nChn]);
-
+            AX_S32 ret = AX_SKEL_Create(&stHandleParam, &m_hSkel[nChn]);
             if (0 != ret || NULL == m_hSkel[nChn]) {
                 LOG_M_E(DETECTOR, "%s: AX_SKEL_Create() fail, ret = 0x%x", __func__, ret);
                 break;
@@ -347,17 +264,6 @@ AX_BOOL CDetector::DeInit(AX_VOID) {
         }
     }
 
-    ret = AX_SKEL_DeInit();
-    if (0 != ret) {
-        LOG_M_E(DETECTOR, "%s: AX_SKEL_DeInit() fail, ret = 0x%x", __func__, ret);
-        return AX_FALSE;
-    }
-
-    if (m_arrFrameQ) {
-        delete[] m_arrFrameQ;
-        m_arrFrameQ = nullptr;
-    }
-
     LOG_M_D(DETECTOR, "%s: ---", __func__);
     return AX_TRUE;
 }
@@ -374,11 +280,7 @@ AX_BOOL CDetector::Start(AX_VOID) {
 }
 
 AX_BOOL CDetector::Clear(AX_VOID) {
-    if (m_arrFrameQ) {
-        for (AX_U32 i = 0; i < m_stAttr.nGrpCount; ++i) {
-            ClearQueue(i);
-        }
-    }
+    ClearQueue();
 
     return AX_TRUE;
 }
@@ -387,20 +289,10 @@ AX_BOOL CDetector::Stop(AX_VOID) {
     LOG_M_D(DETECTOR, "%s: +++", __func__);
 
     m_DetectThread.Stop();
-
-    if (m_arrFrameQ) {
-        for (AX_U32 i = 0; i < m_stAttr.nGrpCount; ++i) {
-            m_arrFrameQ[i].Wakeup();
-        }
-    }
-
+    m_arrFrameQ.Wakeup();
     m_DetectThread.Join();
 
-    if (m_arrFrameQ) {
-        for (AX_U32 i = 0; i < m_stAttr.nGrpCount; ++i) {
-            ClearQueue(i);
-        }
-    }
+    ClearQueue();
 
     LOG_M_D(DETECTOR, "%s: ---", __func__);
     return AX_TRUE;
@@ -428,7 +320,7 @@ AX_BOOL CDetector::SendFrame(const CAXFrame &axFrame) {
     CTimestampHelper::RecordTimestamp(axFrame.stFrame.stVFrame.stVFrame, axFrame.nGrp, axFrame.nChn, TIMESTAMP_SKEL_PUSH_FIFO);
 #endif
 
-    if (!m_arrFrameQ[axFrame.nGrp].Push(axFrame)) {
+    if (!m_arrFrameQ.Push(axFrame)) {
         LOG_M_E(DETECTOR, "%s: push frame %lld to q fail", __func__, axFrame.stFrame.stVFrame.stVFrame.u64SeqNum);
         axFrame.DecRef();
     }
@@ -449,12 +341,12 @@ AX_BOOL CDetector::SkipFrame(const CAXFrame &axFrame) {
 #endif
 }
 
-AX_VOID CDetector::ClearQueue(AX_S32 nGrp) {
-    AX_U32 nCount = m_arrFrameQ[nGrp].GetCount();
+AX_VOID CDetector::ClearQueue() {
+    AX_U32 nCount = m_arrFrameQ.GetCount();
     if (nCount > 0) {
         CAXFrame axFrame;
         for (AX_U32 i = 0; i < nCount; ++i) {
-            if (m_arrFrameQ[nGrp].Pop(axFrame, 0)) {
+            if (m_arrFrameQ.Pop(axFrame, 0)) {
                 axFrame.DecRef();
             }
         }

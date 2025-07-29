@@ -1,4 +1,4 @@
-SUBDIRS := src/ailoong src/aibox
+SUBDIRS := src/aibox
 
 ################################################################################
 #	prepare param

@@ -453,7 +453,8 @@ AX_BOOL CVideoEncoder::ProcessFrame(CAXFrame* pFrame) {
     }
     nRet = AX_VENC_SendFrame(GetChannel(), &pFrame->stFrame.stVFrame, -1);
     if (AX_SUCCESS != nRet) {
-        LOG_M_E(VENC, "[%d] AX_VENC_SendFrame failed, ret=0x%x", GetChannel(), nRet);
+        LOG_M_E(VENC, "[%d] AX_VENC_SendFrame failed, %d*%d, ret=0x%x", GetChannel(), 
+            pFrame->stFrame.stVFrame.stVFrame.u32Width, pFrame->stFrame.stVFrame.stVFrame.u32Height, nRet);
         return AX_FALSE;
     } else {
         LOG_M_D(VENC, "[%d] AX_VENC_SendFrame, seq=%lld", GetChannel(), pFrame->stFrame.stVFrame.stVFrame.u64SeqNum);
