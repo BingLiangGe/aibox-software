@@ -12,6 +12,9 @@
 #include "AXRtspServer.h"
 #include "IObserver.h"
 
+#include "loong_rtc_sdk.h"
+#include "task_manager.hpp"
+
 #define RTSP_OBS "RTSP_OBS"
 
 class CAXRtspObserver : public IObserver {
@@ -47,6 +50,16 @@ public:
                 if (nullptr == pVencPack->pu8Addr || 0 == pVencPack->u32Len) {
                     LOG_M_E(RTSP_OBS, "Invalid NALU data(chn=%d, buff=0x%08X, len=%d).", nChn, pVencPack->pu8Addr, pVencPack->u32Len);
                     return AX_FALSE;
+                }
+
+                if (PT_H264 == pVencPack->enType) {
+                    auto task_id = CTaskManager::GetInstance()->GetTaskIDFromeChannelID(m_nChannel);
+                    
+                    SdkFrame frame;
+                    frame.size = pVencPack->u32Len;
+                    frame.frameData = pVencPack->pu8Addr;
+                    frame.presentationTs = pVencPack->u64PTS;
+                    SdkWriteVideoFrame(task_id.c_str(), &frame);
                 }
 
                 AX_BOOL bIFrame = (AX_VENC_INTRA_FRAME == pVencPack->enCodingType) ? AX_TRUE : AX_FALSE;

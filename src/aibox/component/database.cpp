@@ -67,17 +67,26 @@ bool Database::Init(const std::string& path) {
 
     // 创建devices表
     const char* create_devices_table = 
-        "CREATE TABLE IF NOT EXISTS devices (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT, device_name TEXT, device_status INTEGER, rtsp_url TEXT, create_time TEXT, update_time TEXT);";
+        "CREATE TABLE IF NOT EXISTS devices (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT, device_name TEXT, device_describe TEXT, rtsp_url TEXT, device_status INTEGER, create_time TEXT, update_time TEXT);";
     ret = sqlite3_exec(db_, create_devices_table, nullptr, nullptr, nullptr);
     if (ret != SQLITE_OK) {
         LOG_MM_E(TAG, "create devices table failed: %s", sqlite3_errmsg(db_));
         return false;
     }
 
-    // 创建device_message表
-    const char* create_device_message_table = 
-        "CREATE TABLE IF NOT EXISTS device_message (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT, device_name TEXT, message_type TEXT, message_content TEXT, image_path TEXT, create_time TEXT);";
-    ret = sqlite3_exec(db_, create_device_message_table, nullptr, nullptr, nullptr);
+    // 创建device_tasks表
+    const char* create_device_task_table = 
+        "CREATE TABLE IF NOT EXISTS device_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, task_name TEXT, task_describe TEXT, rtsp_url TEXT, push_url TEXT, task_status INTEGER, create_time TEXT, update_time TEXT);";
+    ret = sqlite3_exec(db_, create_device_task_table, nullptr, nullptr, nullptr);
+    if (ret != SQLITE_OK) {
+        LOG_MM_E(TAG, "create device tasks table failed: %s", sqlite3_errmsg(db_));
+        return false;
+    }
+
+    // 创建device_messages表
+    const char* create_device_messages_table = 
+        "CREATE TABLE IF NOT EXISTS device_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, device_id TEXT, device_name TEXT, message_type TEXT, message_content TEXT, image_path TEXT, create_time TEXT);";
+    ret = sqlite3_exec(db_, create_device_messages_table, nullptr, nullptr, nullptr);
     if (ret != SQLITE_OK) {
         LOG_MM_E(TAG, "create device message table failed: %s", sqlite3_errmsg(db_));
         return false;
@@ -212,36 +221,75 @@ bool Database::ModifyPassword(const std::string& account, const std::string& old
     return affected_rows > 0;
 }
 
-std::vector<DEVICE_ITEM_T> Database::GetDeviceList() {
-    std::vector<DEVICE_ITEM_T> channels;
+std::vector<DEVICE_ITEM_T> Database::GetDeviceList(int32_t page, int32_t size, int32_t status, const std::string& name, int32_t& total) {
+    std::vector<DEVICE_ITEM_T> devices;
 
-    const char* sql = "SELECT device_id, device_name, device_status, rtsp_url, create_time, update_time FROM channels;";
-    sqlite3_stmt* stmt;
-    int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
-    if (ret != SQLITE_OK) {
+    std::string data_sql;
+    sqlite3_stmt* stmt_count = nullptr;
+    sqlite3_stmt* stmt_data = nullptr;
+    int32_t offset = (page - 1) * size;
+    int ret = 0;
+    int param_index = 1;
+
+    // 查询总数
+    const char* count_sql = "SELECT COUNT(*) FROM devices";
+    if ((ret = sqlite3_prepare_v2(db_, count_sql, -1, &stmt_count, nullptr)) != SQLITE_OK) {
         LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
-        return channels;
+        goto cleanup;
+    }
+    if ((ret = sqlite3_step(stmt_count)) == SQLITE_ROW) {
+        total = sqlite3_column_int(stmt_count, 0);
+    } else {
+        LOG_MM_E(TAG, "sqlite step failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
     }
 
-    while (sqlite3_step(stmt) == SQLITE_ROW) {
+    // 查询分页数据
+    data_sql = "SELECT device_id, device_name, device_describe, rtsp_url, device_status, create_time, update_time FROM devices WHERE 1=1";
+    if (status != -1) data_sql += " AND device_status = ?";
+    if (!name.empty()) data_sql += " AND device_name LIKE ?";
+    data_sql += " ORDER BY id DESC LIMIT ? OFFSET ?";
+    if ((ret = sqlite3_prepare_v2(db_, data_sql.c_str(), -1, &stmt_data, nullptr)) != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+
+    // 绑定参数
+    if (status != -1) {
+        sqlite3_bind_int(stmt_data, param_index++, status);
+    }
+    
+    if (!name.empty()) {
+        std::string like_pattern = "%" + name + "%";
+        sqlite3_bind_text(stmt_data, param_index++, like_pattern.c_str(), -1, SQLITE_TRANSIENT);
+    }
+    
+    sqlite3_bind_int(stmt_data, param_index++, size);
+    sqlite3_bind_int(stmt_data, param_index++, offset);
+
+    devices.reserve(size); // 预分配空间
+    while ((ret = sqlite3_step(stmt_data)) == SQLITE_ROW) {
         DEVICE_ITEM_T item;
-        item.device_id = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        item.device_name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-        item.device_status = sqlite3_column_int(stmt, 2);
-        item.rtsp_url = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
-        item.create_time = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
-        item.update_time = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
-        channels.push_back(item);
+        item.device_id = SafeGetText(stmt_data, 0);
+        item.device_name = SafeGetText(stmt_data, 1);
+        item.device_describe = SafeGetText(stmt_data, 2);
+        item.rtsp_url = SafeGetText(stmt_data, 3);
+        item.device_status = sqlite3_column_int(stmt_data, 4);
+        item.create_time = SafeGetText(stmt_data, 5);
+        item.update_time = SafeGetText(stmt_data, 6);
+        devices.push_back(item);
     }
 
-    sqlite3_finalize(stmt);
-    return channels;
+cleanup:
+    if (stmt_count) sqlite3_finalize(stmt_count);
+    if (stmt_data) sqlite3_finalize(stmt_data);
+    return devices;
 }
 
-DEVICE_ITEM_T Database::GetDeviceById(std::string device_id) {
+DEVICE_ITEM_T Database::GetDeviceById(const std::string& id) {
     DEVICE_ITEM_T item;
 
-    const char* sql = "SELECT device_id, device_name, device_status, rtsp_url, create_time, update_time FROM devices WHERE device_id = ?;";
+    const char* sql = "SELECT device_id, device_name, device_describe, rtsp_url, device_status, create_time, update_time FROM devices WHERE device_id = ?;";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -249,15 +297,16 @@ DEVICE_ITEM_T Database::GetDeviceById(std::string device_id) {
         return item;
     }
 
-    sqlite3_bind_text(stmt, 1, device_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 1, id.c_str(), -1, SQLITE_STATIC);
 
     if (sqlite3_step(stmt) == SQLITE_ROW) {
-        item.device_id = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        item.device_name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-        item.device_status = sqlite3_column_int(stmt, 2);
-        item.rtsp_url = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
-        item.create_time = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
-        item.update_time = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
+        item.device_id = SafeGetText(stmt, 0);
+        item.device_name = SafeGetText(stmt, 1);
+        item.device_describe = SafeGetText(stmt, 2);
+        item.rtsp_url = SafeGetText(stmt, 3);
+        item.device_status = sqlite3_column_int(stmt, 4);
+        item.create_time = SafeGetText(stmt, 5);
+        item.update_time = SafeGetText(stmt, 6);
     }
 
     sqlite3_finalize(stmt);
@@ -265,7 +314,7 @@ DEVICE_ITEM_T Database::GetDeviceById(std::string device_id) {
 }
 
 bool Database::AddDevice(const DEVICE_ITEM_T& item) {
-    const char* sql = "INSERT INTO devices (channel_id, channel_name, channel_status, rtsp_url, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?);";
+    const char* sql = "INSERT INTO devices (device_id, device_name, device_describe, rtsp_url, device_status, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?, ?);";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -275,10 +324,11 @@ bool Database::AddDevice(const DEVICE_ITEM_T& item) {
 
     sqlite3_bind_text(stmt, 1, item.device_id.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 2, item.device_name.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_int(stmt, 3, item.device_status);
+    sqlite3_bind_text(stmt, 3, item.device_describe.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 4, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 5, item.create_time.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 6, item.update_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 5, item.device_status);
+    sqlite3_bind_text(stmt, 6, item.create_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 7, item.update_time.c_str(), -1, SQLITE_STATIC);
 
     ret = sqlite3_step(stmt);
     if (ret != SQLITE_DONE) {
@@ -292,7 +342,7 @@ bool Database::AddDevice(const DEVICE_ITEM_T& item) {
 }
 
 bool Database::UpdateDevice(const DEVICE_ITEM_T& item) {
-    const char* sql = "UPDATE devices SET device_name = ?, device_status = ?, rtsp_url = ?, update_time = ? WHERE device_id = ?;";
+    const char* sql = "UPDATE devices SET device_name = ?, device_describe = ?, rtsp_url = ?,device_status = ?, update_time = ? WHERE device_id = ?;";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -301,10 +351,11 @@ bool Database::UpdateDevice(const DEVICE_ITEM_T& item) {
     }
 
     sqlite3_bind_text(stmt, 1, item.device_name.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_int(stmt, 2, item.device_status);
+    sqlite3_bind_text(stmt, 2, item.device_describe.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 3, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 4, item.update_time.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 5, item.device_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 4, item.device_status);
+    sqlite3_bind_text(stmt, 5, item.update_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 6, item.device_id.c_str(), -1, SQLITE_STATIC);
 
     ret = sqlite3_step(stmt);
     if (ret != SQLITE_DONE) {
@@ -339,34 +390,230 @@ bool Database::RemoveDevice(const std::string& device_id) {
     return true;
 }
 
-std::vector<DEVICE_MESSAGE_ITEM_T> Database::GetDeviceMessageList() {
-    std::vector<DEVICE_MESSAGE_ITEM_T> messages;
+std::vector<DEVICE_TASK_ITEM_T> Database::GetDeviceTaskList(int32_t page, int32_t size, int32_t status, const std::string& name, int32_t& total) {
+    std::vector<DEVICE_TASK_ITEM_T> device_tasks;
 
-    const char* sql = "SELECT device_id, device_name, message_type, message_content, image_path, create_time FROM device_message;";
+    std::string data_sql;
+    sqlite3_stmt* stmt_count = nullptr;
+    sqlite3_stmt* stmt_data = nullptr;
+    int32_t offset = (page - 1) * size;
+    int ret = 0;
+    int param_index = 1;
+
+    // 查询总数
+    const char* count_sql = "SELECT COUNT(*) FROM device_tasks";
+    if ((ret = sqlite3_prepare_v2(db_, count_sql, -1, &stmt_count, nullptr)) != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+    if ((ret = sqlite3_step(stmt_count)) == SQLITE_ROW) {
+        total = sqlite3_column_int(stmt_count, 0);
+    } else {
+        LOG_MM_E(TAG, "sqlite step failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+
+    // 查询分页数据
+    data_sql = "SELECT task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE 1=1";
+    if (status != -1) data_sql += " AND task_status = ?";
+    if (!name.empty()) data_sql += " AND task_name LIKE ?";
+    data_sql += " ORDER BY id DESC LIMIT ? OFFSET ?";
+    if ((ret = sqlite3_prepare_v2(db_, data_sql.c_str(), -1, &stmt_data, nullptr)) != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+
+    // 绑定参数
+    if (status != -1) {
+        sqlite3_bind_int(stmt_data, param_index++, status);
+    }
+    if (!name.empty()) {
+        std::string like_pattern = "%" + name + "%";
+        sqlite3_bind_text(stmt_data, param_index++, like_pattern.c_str(), -1, SQLITE_TRANSIENT);
+    }
+    sqlite3_bind_int(stmt_data, param_index++, size);
+    sqlite3_bind_int(stmt_data, param_index++, offset);
+
+    device_tasks.reserve(size); // 预分配空间
+    while ((ret = sqlite3_step(stmt_data)) == SQLITE_ROW) {
+        DEVICE_TASK_ITEM_T item;
+        item.task_id = SafeGetText(stmt_data, 0);
+        item.task_name = SafeGetText(stmt_data, 1);
+        item.task_describe = SafeGetText(stmt_data, 2);
+        item.rtsp_url = SafeGetText(stmt_data, 3);
+        item.push_url = SafeGetText(stmt_data, 4);
+        item.task_status = sqlite3_column_int(stmt_data, 5);
+        item.create_time = SafeGetText(stmt_data, 6);
+        item.update_time = SafeGetText(stmt_data, 7);
+        device_tasks.push_back(item);
+    }
+
+cleanup:
+    if (stmt_count) sqlite3_finalize(stmt_count);
+    if (stmt_data) sqlite3_finalize(stmt_data);
+    return device_tasks;
+}
+
+DEVICE_TASK_ITEM_T Database::GetDeviceTaskById(const std::string& id) {
+    DEVICE_TASK_ITEM_T item;
+
+    const char* sql = "SELECT task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE task_id = ?;";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
         LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
-        return messages;
+        return item;
     }
 
-    while (sqlite3_step(stmt) == SQLITE_ROW) {
-        DEVICE_MESSAGE_ITEM_T item;
-        item.device_id = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
-        item.device_name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
-        item.message_type = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 2));
-        item.message_content = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
-        item.image_path = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 4));
-        item.create_time = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 5));
-        messages.push_back(item);
+    sqlite3_bind_text(stmt, 1, id.c_str(), -1, SQLITE_STATIC);
+
+    if (sqlite3_step(stmt) == SQLITE_ROW) {
+        item.task_id = SafeGetText(stmt, 0);
+        item.task_name = SafeGetText(stmt, 1);
+        item.task_describe = SafeGetText(stmt, 2);
+        item.rtsp_url = SafeGetText(stmt, 3);
+        item.push_url = SafeGetText(stmt, 4);
+        item.task_status = sqlite3_column_int(stmt, 5);
+        item.create_time = SafeGetText(stmt, 6);
+        item.update_time = SafeGetText(stmt, 7);
     }
 
     sqlite3_finalize(stmt);
+    return item;
+}
+
+bool Database::AddDeviceTask(const DEVICE_TASK_ITEM_T& item) {
+    const char* sql = "INSERT INTO device_tasks (task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+    sqlite3_stmt* stmt;
+    int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
+    if (ret != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        return false;
+    }
+
+    sqlite3_bind_text(stmt, 1, item.task_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, item.task_name.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 3, item.task_describe.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 4, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 5, item.push_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 6, item.task_status);
+    sqlite3_bind_text(stmt, 7, item.create_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 8, item.update_time.c_str(), -1, SQLITE_STATIC);
+
+    ret = sqlite3_step(stmt);
+    if (ret != SQLITE_DONE) {
+        LOG_MM_E(TAG, "insert device task failed: %s", sqlite3_errmsg(db_));
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    sqlite3_finalize(stmt);
+    return true;
+}
+
+bool Database::UpdateDeviceTask(const DEVICE_TASK_ITEM_T& item) {
+    const char* sql = "UPDATE device_tasks SET task_name = ?, task_describe = ?, rtsp_url = ?, push_url = ?, task_status = ?, update_time = ? WHERE task_id = ?;";
+    sqlite3_stmt* stmt;
+    int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
+    if (ret != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        return false;
+    }
+
+    sqlite3_bind_text(stmt, 1, item.task_name.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 2, item.task_describe.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 3, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 4, item.push_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 5, item.task_status);
+    sqlite3_bind_text(stmt, 6, item.update_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 7, item.task_id.c_str(), -1, SQLITE_STATIC);
+
+    ret = sqlite3_step(stmt);
+    if (ret != SQLITE_DONE) {
+        LOG_MM_E(TAG, "update device task failed: %s", sqlite3_errmsg(db_));
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    sqlite3_finalize(stmt);
+    return true;
+}
+
+bool Database::RemoveDeviceTask(const std::string& id) {
+    const char* sql = "DELETE FROM device_tasks WHERE task_id = ?;";
+    sqlite3_stmt* stmt;
+    int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
+    if (ret != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        return false;
+    }
+
+    sqlite3_bind_text(stmt, 1, id.c_str(), -1, SQLITE_STATIC);
+
+    ret = sqlite3_step(stmt);
+    if (ret != SQLITE_DONE) {
+        LOG_MM_E(TAG, "delete device failed: %s", sqlite3_errmsg(db_));
+        sqlite3_finalize(stmt);
+        return false;
+    }
+
+    sqlite3_finalize(stmt);
+    return true;
+}
+
+std::vector<DEVICE_MESSAGE_ITEM_T> Database::GetDeviceMessageList(int32_t page, int32_t size, int32_t& total) {
+    std::vector<DEVICE_MESSAGE_ITEM_T> messages;
+
+    const char* data_sql = nullptr;
+    sqlite3_stmt* stmt_count = nullptr;
+    sqlite3_stmt* stmt_data = nullptr;
+    int32_t offset = (page - 1) * size;
+    int ret;
+
+    // 查询总数
+    const char* count_sql = "SELECT COUNT(*) FROM device_messages";
+    if ((ret = sqlite3_prepare_v2(db_, count_sql, -1, &stmt_count, nullptr)) != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+    if ((ret = sqlite3_step(stmt_count)) == SQLITE_ROW) {
+        total = sqlite3_column_int(stmt_count, 0);
+    } else {
+        LOG_MM_E(TAG, "sqlite step failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+
+    // 查询分页数据
+    data_sql = "SELECT * FROM device_messages ORDER BY id DESC LIMIT ? OFFSET ?;";
+    if ((ret = sqlite3_prepare_v2(db_, data_sql, -1, &stmt_data, nullptr)) != SQLITE_OK) {
+        LOG_MM_E(TAG, "sqlite prepare failed: %s", sqlite3_errmsg(db_));
+        goto cleanup;
+    }
+
+    // 绑定参数
+    sqlite3_bind_int(stmt_data, 1, size);
+    sqlite3_bind_int(stmt_data, 2, offset);
+
+    messages.reserve(size); // 预分配空间
+    while ((ret = sqlite3_step(stmt_data)) == SQLITE_ROW) {
+        DEVICE_MESSAGE_ITEM_T item;
+        item.device_id = SafeGetText(stmt_data, 0);
+        item.device_name = SafeGetText(stmt_data, 1);
+        item.message_type = SafeGetText(stmt_data, 2);
+        item.message_content = SafeGetText(stmt_data, 3);
+        item.image_path = SafeGetText(stmt_data, 4);
+        item.create_time = SafeGetText(stmt_data, 5);
+        messages.push_back(item);
+    }
+
+cleanup:
+    if (stmt_count) sqlite3_finalize(stmt_count);
+    if (stmt_data) sqlite3_finalize(stmt_data);
     return messages;
 }
 
 bool Database::AddDeviceMessage(const DEVICE_MESSAGE_ITEM_T& item) {
-    const char* sql = "INSERT INTO device_message (device_id, device_name, message_type, message_content, image_path, create_time) VALUES (?, ?, ?, ?, ?, ?);";
+    const char* sql = "INSERT INTO device_messages (device_id, device_name, message_type, message_content, image_path, create_time) VALUES (?, ?, ?, ?, ?, ?);";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -383,7 +630,7 @@ bool Database::AddDeviceMessage(const DEVICE_MESSAGE_ITEM_T& item) {
 
     ret = sqlite3_step(stmt);
     if (ret != SQLITE_DONE) {
-        LOG_MM_E(TAG, "insert device message failed: %s", sqlite3_errmsg(db_));
+        LOG_MM_E(TAG, "insert device messages failed: %s", sqlite3_errmsg(db_));
         sqlite3_finalize(stmt);
         return false;
     }
@@ -398,7 +645,7 @@ bool Database::RemoveDeviceMessage(const std::vector<std::string> ids) {
         return false;
     }
 
-    std::string sql = "DELETE FROM device_message WHERE id IN (";
+    std::string sql = "DELETE FROM device_messages WHERE id IN (";
     for (size_t i = 0; i < ids.size(); ++i) {
         sql += "?";
         if (i < ids.size() - 1) {
@@ -714,4 +961,11 @@ bool Database::RemoveFace(const std::string& face_id) {
 
     sqlite3_finalize(stmt);
     return true;
+}
+
+// 辅助函数：安全获取 TEXT 字段
+const char* Database::SafeGetText(sqlite3_stmt* stmt, int col) {
+    return sqlite3_column_type(stmt, col) == SQLITE_TEXT 
+        ? reinterpret_cast<const char*>(sqlite3_column_text(stmt, col)) 
+        : "";
 }

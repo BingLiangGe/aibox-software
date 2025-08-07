@@ -89,16 +89,22 @@ private:
     AX_VOID onBoxReboot(const std::string& type);
     AX_VOID onBoxSyncSystemTime(const std::string& type, int32_t year, int32_t month, int32_t day, int32_t hour, int32_t minute, int32_t second);
 
-    AX_VOID onDeviceGetList(const std::string& type);
-    AX_VOID onDeviceAdd(const std::string& type);
-    AX_VOID onDeviceUpdate(const std::string& type);
-    AX_VOID onDeviceRemove(const std::string& type);
+    AX_VOID onDeviceGetList(const std::string& type, int32_t page, int32_t size, int32_t status, const std::string& name);
+    AX_VOID onDeviceAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& rtsp_url);
+    AX_VOID onDeviceUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& rtsp_url);
+    AX_VOID onDeviceRemove(const std::string& type, const std::string& id);
 
-    AX_VOID onDeviceGetMessageList(const std::string& type);
-    AX_VOID onDeviceRemoveMessage(const std::string& type);
+    AX_VOID onDeviceTaskGetList(const std::string& type, int32_t page, int32_t size, int32_t status, const std::string& name);
+    AX_VOID onDeviceTaskGetById(const std::string& type, const std::string& id);
+    AX_VOID onDeviceTaskAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url);
+    AX_VOID onDeviceTaskUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url);
+    AX_VOID onDeviceTaskRemove(const std::string& type, const std::string& id);
+
+    AX_VOID onDeviceGetMessageList(const std::string& type, int32_t page, int32_t size);
+    AX_VOID onDeviceRemoveMessage(const std::string& type, const std::vector<std::string> ids);
     
-    AX_VOID onDeviceStart(const std::string& type);
-    AX_VOID onDeviceStop(const std::string& type);
+    AX_VOID onDeviceStart(const std::string& type, const std::string& id);
+    AX_VOID onDeviceStop(const std::string& type, const std::string& id);
 
     AX_VOID onCreateFaceFolder(const std::string& type);
     AX_VOID onUpdateFaceFolder(const std::string& type);
@@ -110,19 +116,20 @@ private:
     AX_VOID onRemoveFace(const std::string& type);
     AX_VOID onGetFaceList(const std::string& type);
 
-    AX_BOOL insertStream(AX_S32 vdGrp, const std::string url);
-    AX_BOOL removeStream(AX_S32 vdGrp);
+    AX_BOOL startStream(AX_S32 id, const std::string url);
+    AX_BOOL stopStream(AX_S32 id);
 
-    AX_BOOL initOneStreamer(AX_S32 vdGrp, const std::string& url, const STREAM_CONFIG_T& streamConfig);
-    AX_BOOL initOneVenc(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig);
-    AX_BOOL initOneDispatcher(AX_S32 vdGrp, const string &strFontPath, AX_U32 nDispType);
-    AX_BOOL initOneDetector(AX_S32 vdGrp, const DETECT_CONFIG_T& detectConfig);
-    AX_BOOL initOneDecoder(AX_S32 vdGrp, const STREAM_CONFIG_T& streamConfig);
+    AX_S32 getFreeTaskID();
+    AX_S32 getFreeDeviceID();
+    AX_BOOL checkRtspUrl(const std::string& url);
+    AX_VOID updateTaskStatus(const std::string& id, int32_t status);
 
 protected:
     CBoxAppSys m_sys;
     AX_U32 m_currDeviceCount{0};
-    std::vector<DEVICE_ITEM_T> m_arrDevice;
+    AX_POOL m_pool[32] = {AX_INVALID_POOLID};
+    std::map<AX_S32, DEVICE_ITEM_T> m_mapDevice;
+    std::map<AX_S32, DEVICE_TASK_ITEM_T> m_mapTask;
     
     std::unique_ptr<CBoxRecorder> m_dispRecorder;
     std::unique_ptr<CJpegEncoder> m_jpegEncoder;

@@ -131,6 +131,8 @@ public:
     AX_BOOL GetChnAttr(AX_S32 vdChn, AX_VDEC_CHN_ATTR_T& stChnAttr);
     AX_BOOL SetChnAttr(AX_S32 vdChn, const AX_VDEC_CHN_ATTR_T& stChnAttr);
 
+    AX_BOOL ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr);
+
     AX_BOOL Init(const VDEC_ATTR_T& stAttr);
     AX_BOOL DeInit(AX_VOID);
 
