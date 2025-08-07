@@ -96,8 +96,8 @@ private:
 
     AX_VOID onDeviceTaskGetList(const std::string& type, int32_t page, int32_t size, int32_t status, const std::string& name);
     AX_VOID onDeviceTaskGetById(const std::string& type, const std::string& id);
-    AX_VOID onDeviceTaskAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url);
-    AX_VOID onDeviceTaskUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url);
+    AX_VOID onDeviceTaskAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& device_id, const std::string& rtsp_url, const std::string& push_url);
+    AX_VOID onDeviceTaskUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& device_id, const std::string& rtsp_url, const std::string& push_url);
     AX_VOID onDeviceTaskRemove(const std::string& type, const std::string& id);
 
     AX_VOID onDeviceGetMessageList(const std::string& type, int32_t page, int32_t size);

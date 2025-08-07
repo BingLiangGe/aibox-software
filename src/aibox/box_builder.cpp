@@ -129,7 +129,7 @@ AX_BOOL CBoxBuilder::Init(AX_VOID) {
     /* verify */
     for (AX_U32 i = 0; i < m_currDeviceCount; ++i) {
         const auto& item = m_mapTask[i];
-        if (item.task_id == "invalid") continue;
+        if (item.task_id == "invalid" || item.task_status == 0) continue;
 
         /* VDEC has no scaler */
         const STREAMER_INFO_T &stream = m_mapStreamer[i]->GetStreamInfo();
@@ -345,7 +345,7 @@ AX_BOOL CBoxBuilder::InitStreamer(const STREAM_CONFIG_T &streamConfig) {
             return AX_FALSE;
         }
 
-        if (!stAttr.strPath.empty()) {
+        if (!stAttr.strPath.empty() && item.task_status == 1) {
             if (!streamHandler->Init(stAttr)) {
                 return AX_FALSE;
             }
@@ -972,7 +972,7 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
 
         for (auto &m : m_mapVDecoder) {
             auto &item = m_mapTask[m.first];
-            if (item.task_id == "invalid") continue;
+            if (item.task_id == "invalid" || item.task_status == 0) continue;
             if (m.second) {
                 if (!m.second->Start()) {
                     return AX_FALSE;
@@ -981,8 +981,8 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
         }
 
         for (auto &m : m_mapSataWritter) {
-            auto &item = m_mapTask[m.first];
-            if (item.task_id == "invalid") continue;
+            // auto &item = m_mapTask[m.first];
+            // if (item.task_id == "invalid" || item.task_status == 0) continue;
             if (m.second) {
                 if (!m.second->Start()) {
                     return AX_FALSE;
@@ -992,7 +992,7 @@ AX_BOOL CBoxBuilder::Start(AX_VOID) {
 
         for (auto &m : m_mapStreamer) {
             auto &item = m_mapTask[m.first];
-            if (item.task_id == "invalid") continue;
+            if (item.task_id == "invalid" || item.task_status == 0) continue;
             if (m.second) {
                 thread t([](IStreamHandler *p) { p->Start(); }, m.second.get());
                 t.detach();
@@ -1276,8 +1276,10 @@ AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const ui
         }
 
         onLogin(msg_type, account, password);
+        return;
     } else if (msg_type == "LOGOUT") {
         onLogout(msg_type);
+        return;
     }
 
     if (!m_isLogin) {
@@ -1363,16 +1365,18 @@ AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const ui
     } else if (msg_type == "DEVICE_TASK_ADD") { // 添加任务
         std::string name = root.get("name", "").asString();
         std::string describe = root.get("describe", "").asString();
+        std::string device_id = root.get("channelId", "").asString();
         std::string rtsp_url = root.get("rtspUrl", "").asString();
         std::string push_url = root.get("pushUrl", "").asString();
-        onDeviceTaskAdd(msg_type, name, describe, rtsp_url, push_url);
+        onDeviceTaskAdd(msg_type, name, describe, device_id, rtsp_url, push_url);
     } else if (msg_type == "DEVICE_TASK_UPDATE") { // 更新任务
         std::string id = root.get("id", "").asString();
         std::string name = root.get("name", "").asString();
         std::string describe = root.get("describe", "").asString();
+        std::string device_id = root.get("channelId", "").asString();
         std::string rtsp_url = root.get("rtspUrl", "").asString();
         std::string push_url = root.get("pushUrl", "").asString();
-        onDeviceTaskUpdate(msg_type, id, name, describe, rtsp_url, push_url);
+        onDeviceTaskUpdate(msg_type, id, name, describe, device_id, rtsp_url, push_url);
     } else if (msg_type == "DEVICE_TASK_REMOVE") { // 删除任务
         std::string id = root.get("id", "").asString();
         onDeviceTaskRemove(msg_type, id);
@@ -1762,6 +1766,7 @@ AX_VOID CBoxBuilder::onDeviceTaskGetList(const std::string& type, int32_t page, 
         taskItem["id"] = item.task_id;
         taskItem["name"] = item.task_name;
         taskItem["describe"] = item.task_describe;
+        taskItem["channelId"] = item.device_id;
         taskItem["rtspUrl"] = item.rtsp_url;
         taskItem["pushUrl"] = item.push_url;
         taskItem["status"] = item.task_status;
@@ -1788,6 +1793,7 @@ AX_VOID CBoxBuilder::onDeviceTaskGetById(const std::string& type, const std::str
     taskItem["id"] = item.task_id;
     taskItem["name"] = item.task_name;
     taskItem["describe"] = item.task_describe;
+    taskItem["channelId"] = item.device_id;
     taskItem["rtspUrl"] = item.rtsp_url;
     taskItem["pushUrl"] = item.push_url;
     taskItem["status"] = item.task_status;
@@ -1805,7 +1811,7 @@ AX_VOID CBoxBuilder::onDeviceTaskGetById(const std::string& type, const std::str
     SdkSendMessage(type.c_str(), "success", 200, msg.c_str(), false);
 }
 
-AX_VOID CBoxBuilder::onDeviceTaskAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url) {
+AX_VOID CBoxBuilder::onDeviceTaskAdd(const std::string& type, const std::string& name, const std::string& describe, const std::string& device_id, const std::string& rtsp_url, const std::string& push_url) {
     auto online = checkRtspUrl(rtsp_url);
     auto now = std::chrono::system_clock::now();
     auto timestamp_ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
@@ -1820,6 +1826,7 @@ AX_VOID CBoxBuilder::onDeviceTaskAdd(const std::string& type, const std::string&
     item.task_id = std::to_string(timestamp_ms);
     item.task_name = name;
     item.task_describe = describe;
+    item.device_id = device_id;
     item.rtsp_url = rtsp_url;
     item.push_url= push_url;
     item.task_status = 0;
@@ -1838,7 +1845,7 @@ AX_VOID CBoxBuilder::onDeviceTaskAdd(const std::string& type, const std::string&
     SdkSendMessage(type.c_str(), success ? "sucess" : "failed", success ? 200 : 400, "{}", false);
 }
 
-AX_VOID CBoxBuilder::onDeviceTaskUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& rtsp_url, const std::string& push_url) {
+AX_VOID CBoxBuilder::onDeviceTaskUpdate(const std::string& type, const std::string& id, const std::string& name, const std::string& describe, const std::string& device_id, const std::string& rtsp_url, const std::string& push_url) {
     AX_CHAR szDate[16] = {0};
     CElapsedTimer::GetLocalDate(szDate, 16, '-');
     AX_CHAR szTime[16] = {0};
@@ -1849,6 +1856,7 @@ AX_VOID CBoxBuilder::onDeviceTaskUpdate(const std::string& type, const std::stri
     DEVICE_TASK_ITEM_T item = Database::GetInstance()->GetDeviceTaskById(id);
     item.task_name = name;
     item.task_describe = describe;
+    item.device_id = device_id;
     item.rtsp_url = rtsp_url;
     item.push_url = push_url;
     item.update_time = szDataTime;
@@ -1912,7 +1920,8 @@ AX_VOID CBoxBuilder::onDeviceStart(const std::string& type, const std::string& i
     for (AX_S32 i = 0; i < MAX_DECODE_STREAM_COUNT; ++i) {
         auto& item = m_mapTask[i];
         printf("id: %s, task_id: %s, rtsp_url: %s\n", id.c_str(), item.task_id.c_str(), item.rtsp_url.c_str());
-        if (item.task_id == id) {
+        if (item.task_id == id && item.task_status == 0) {
+            item.task_status = 1;
             startStream(i, item.rtsp_url);
             CTaskManager::GetInstance()->MapChannelIDToTaskID(i, item.task_id);
             SdkAddDevice(item.task_id.c_str());
@@ -1931,7 +1940,8 @@ AX_VOID CBoxBuilder::onDeviceStop(const std::string& type, const std::string& id
 
     for (AX_S32 i = 0; i < MAX_DECODE_STREAM_COUNT; ++i) {
         auto& item = m_mapTask[i];
-        if (item.task_id == id) {
+        if (item.task_id == id && item.task_status == 1) {
+            item.task_status = 0;
             CTaskManager::GetInstance()->UnMapChannelIDToTaskID(i);
             SdkRemoveDevice(id.c_str());
             stopStream(i);

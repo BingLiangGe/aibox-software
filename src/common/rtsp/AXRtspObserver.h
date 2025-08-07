@@ -54,12 +54,19 @@ public:
 
                 if (PT_H264 == pVencPack->enType) {
                     auto task_id = CTaskManager::GetInstance()->GetTaskIDFromeChannelID(m_nChannel);
-                    
-                    SdkFrame frame;
-                    frame.size = pVencPack->u32Len;
-                    frame.frameData = pVencPack->pu8Addr;
-                    frame.presentationTs = pVencPack->u64PTS;
-                    SdkWriteVideoFrame(task_id.c_str(), &frame);
+                    if (!task_id.empty()) {
+                        // If PTS is 0, set it to a default value for testing
+                        if (pVencPack->u64PTS == 0) {
+                            static AX_U64 s_nLastPts = 0;
+                            pVencPack->u64PTS = s_nLastPts; // 15fps
+                            s_nLastPts = s_nLastPts + 66 * (10LL * 1000LL); // 15fps
+                        }
+                        SdkFrame frame;
+                        frame.size = pVencPack->u32Len;
+                        frame.frameData = pVencPack->pu8Addr;
+                        frame.presentationTs = pVencPack->u64PTS;
+                        SdkWriteVideoFrame(task_id.c_str(), &frame);
+                    }
                 }
 
                 AX_BOOL bIFrame = (AX_VENC_INTRA_FRAME == pVencPack->enCodingType) ? AX_TRUE : AX_FALSE;

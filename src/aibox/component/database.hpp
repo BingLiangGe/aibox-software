@@ -22,6 +22,7 @@ typedef struct {
     std::string task_id;
     std::string task_name;
     std::string task_describe;
+    std::string device_id;
     std::string rtsp_url;
     std::string push_url;
     int32_t task_status; // 0: stopped, 1: running, 2: error

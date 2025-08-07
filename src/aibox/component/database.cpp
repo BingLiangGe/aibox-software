@@ -76,7 +76,7 @@ bool Database::Init(const std::string& path) {
 
     // 创建device_tasks表
     const char* create_device_task_table = 
-        "CREATE TABLE IF NOT EXISTS device_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, task_name TEXT, task_describe TEXT, rtsp_url TEXT, push_url TEXT, task_status INTEGER, create_time TEXT, update_time TEXT);";
+        "CREATE TABLE IF NOT EXISTS device_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT, task_name TEXT, task_describe TEXT, device_id TEXT, rtsp_url TEXT, push_url TEXT, task_status INTEGER, create_time TEXT, update_time TEXT);";
     ret = sqlite3_exec(db_, create_device_task_table, nullptr, nullptr, nullptr);
     if (ret != SQLITE_OK) {
         LOG_MM_E(TAG, "create device tasks table failed: %s", sqlite3_errmsg(db_));
@@ -414,7 +414,7 @@ std::vector<DEVICE_TASK_ITEM_T> Database::GetDeviceTaskList(int32_t page, int32_
     }
 
     // 查询分页数据
-    data_sql = "SELECT task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE 1=1";
+    data_sql = "SELECT task_id, task_name, task_describe, device_id, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE 1=1";
     if (status != -1) data_sql += " AND task_status = ?";
     if (!name.empty()) data_sql += " AND task_name LIKE ?";
     data_sql += " ORDER BY id DESC LIMIT ? OFFSET ?";
@@ -440,11 +440,12 @@ std::vector<DEVICE_TASK_ITEM_T> Database::GetDeviceTaskList(int32_t page, int32_
         item.task_id = SafeGetText(stmt_data, 0);
         item.task_name = SafeGetText(stmt_data, 1);
         item.task_describe = SafeGetText(stmt_data, 2);
-        item.rtsp_url = SafeGetText(stmt_data, 3);
-        item.push_url = SafeGetText(stmt_data, 4);
-        item.task_status = sqlite3_column_int(stmt_data, 5);
-        item.create_time = SafeGetText(stmt_data, 6);
-        item.update_time = SafeGetText(stmt_data, 7);
+        item.device_id = SafeGetText(stmt_data, 3);
+        item.rtsp_url = SafeGetText(stmt_data, 4);
+        item.push_url = SafeGetText(stmt_data, 5);
+        item.task_status = sqlite3_column_int(stmt_data, 6);
+        item.create_time = SafeGetText(stmt_data, 7);
+        item.update_time = SafeGetText(stmt_data, 8);
         device_tasks.push_back(item);
     }
 
@@ -457,7 +458,7 @@ cleanup:
 DEVICE_TASK_ITEM_T Database::GetDeviceTaskById(const std::string& id) {
     DEVICE_TASK_ITEM_T item;
 
-    const char* sql = "SELECT task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE task_id = ?;";
+    const char* sql = "SELECT task_id, task_name, task_describe, device_id, rtsp_url, push_url, task_status, create_time, update_time FROM device_tasks WHERE task_id = ?;";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -471,11 +472,12 @@ DEVICE_TASK_ITEM_T Database::GetDeviceTaskById(const std::string& id) {
         item.task_id = SafeGetText(stmt, 0);
         item.task_name = SafeGetText(stmt, 1);
         item.task_describe = SafeGetText(stmt, 2);
-        item.rtsp_url = SafeGetText(stmt, 3);
-        item.push_url = SafeGetText(stmt, 4);
-        item.task_status = sqlite3_column_int(stmt, 5);
-        item.create_time = SafeGetText(stmt, 6);
-        item.update_time = SafeGetText(stmt, 7);
+        item.device_id = SafeGetText(stmt, 3);
+        item.rtsp_url = SafeGetText(stmt, 4);
+        item.push_url = SafeGetText(stmt, 5);
+        item.task_status = sqlite3_column_int(stmt, 6);
+        item.create_time = SafeGetText(stmt, 7);
+        item.update_time = SafeGetText(stmt, 8);
     }
 
     sqlite3_finalize(stmt);
@@ -483,7 +485,7 @@ DEVICE_TASK_ITEM_T Database::GetDeviceTaskById(const std::string& id) {
 }
 
 bool Database::AddDeviceTask(const DEVICE_TASK_ITEM_T& item) {
-    const char* sql = "INSERT INTO device_tasks (task_id, task_name, task_describe, rtsp_url, push_url, task_status, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+    const char* sql = "INSERT INTO device_tasks (task_id, task_name, task_describe, device_id, rtsp_url, push_url, task_status, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -494,11 +496,12 @@ bool Database::AddDeviceTask(const DEVICE_TASK_ITEM_T& item) {
     sqlite3_bind_text(stmt, 1, item.task_id.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 2, item.task_name.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 3, item.task_describe.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 4, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 5, item.push_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_int(stmt, 6, item.task_status);
-    sqlite3_bind_text(stmt, 7, item.create_time.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 8, item.update_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 4, item.device_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 5, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 6, item.push_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 7, item.task_status);
+    sqlite3_bind_text(stmt, 8, item.create_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 9, item.update_time.c_str(), -1, SQLITE_STATIC);
 
     ret = sqlite3_step(stmt);
     if (ret != SQLITE_DONE) {
@@ -512,7 +515,7 @@ bool Database::AddDeviceTask(const DEVICE_TASK_ITEM_T& item) {
 }
 
 bool Database::UpdateDeviceTask(const DEVICE_TASK_ITEM_T& item) {
-    const char* sql = "UPDATE device_tasks SET task_name = ?, task_describe = ?, rtsp_url = ?, push_url = ?, task_status = ?, update_time = ? WHERE task_id = ?;";
+    const char* sql = "UPDATE device_tasks SET task_name = ?, task_describe = ?, device_id = ?, rtsp_url = ?, push_url = ?, task_status = ?, update_time = ? WHERE task_id = ?;";
     sqlite3_stmt* stmt;
     int ret = sqlite3_prepare_v2(db_, sql, -1, &stmt, nullptr);
     if (ret != SQLITE_OK) {
@@ -522,11 +525,12 @@ bool Database::UpdateDeviceTask(const DEVICE_TASK_ITEM_T& item) {
 
     sqlite3_bind_text(stmt, 1, item.task_name.c_str(), -1, SQLITE_STATIC);
     sqlite3_bind_text(stmt, 2, item.task_describe.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 3, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 4, item.push_url.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_int(stmt, 5, item.task_status);
-    sqlite3_bind_text(stmt, 6, item.update_time.c_str(), -1, SQLITE_STATIC);
-    sqlite3_bind_text(stmt, 7, item.task_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 3, item.device_id.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 4, item.rtsp_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 5, item.push_url.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_int(stmt, 6, item.task_status);
+    sqlite3_bind_text(stmt, 7, item.update_time.c_str(), -1, SQLITE_STATIC);
+    sqlite3_bind_text(stmt, 8, item.task_id.c_str(), -1, SQLITE_STATIC);
 
     ret = sqlite3_step(stmt);
     if (ret != SQLITE_DONE) {
