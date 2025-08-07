@@ -1975,8 +1975,8 @@ AX_VOID CBoxBuilder::onGetFaceList(const std::string& type) {
 }
 
 AX_BOOL CBoxBuilder::startStream(AX_S32 id, const std::string url) {
-    LOG_M_C(TAG, "++++ >>>>>>>>>>>>> start stream id: %d, url: %s ++++", id, url.c_str());
     auto streamConfig = CBoxConfig::GetInstance()->GetStreamConfig();
+    auto fbc = CBoxConfig::GetInstance()->GetCompressConfig();
     auto detCfg = CBoxConfig::GetInstance()->GetDetectConfig();
 
     STREAMER_ATTR_T stAttr;
@@ -1994,34 +1994,19 @@ AX_BOOL CBoxBuilder::startStream(AX_S32 id, const std::string url) {
         return AX_FALSE;
     }
 
-    const auto timeout = std::chrono::milliseconds(5 * 1000);  // 设置超时时间
-    auto startTime = std::chrono::steady_clock::now();
     {
-        // 检查条件
-        const STREAMER_INFO_T &stInfo = streamHandler->GetStreamInfo();
+        STREAMER_INFO_T stInfo;
+        {
+            printf("+++ get stream info fps: %d ...\n", stInfo.nFps);
+            stInfo = streamHandler->GetStreamInfo();
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            printf("--- get stream info fps: %d ...\n", stInfo.nFps);
+        } while (stInfo.nFps == 0);
 
         VDEC_ATTR_T tGrpAttr;
         tGrpAttr.enCodecType = stInfo.eVideoType;
         tGrpAttr.nWidth = ALIGN_UP(streamConfig.nMaxGrpW, 16);  /* H264 MB 16x16 */
         tGrpAttr.nHeight = ALIGN_UP(streamConfig.nMaxGrpH, 16); /* H264 MB 16x16 */
-
-        auto max_h = ALIGN_UP(streamConfig.nMaxGrpH, 16); /* H264 MB 16x16 */
-        if (STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
-            /* RTSP: always preview + frame mode */
-            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
-            tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
-            tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxGrpW * max_h * 3 / 2;
-        } else {
-            /* FILE: playback + frame or stream mode according configuration */
-            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PLAYBACK;
-            if (0 == streamConfig.nInputMode) {
-                tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
-                tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxGrpW * max_h * 3 / 2;
-            } else {
-                tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_STREAM;
-                tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxStreamBufSize;
-            }
-        }
 
         if (0 == streamConfig.nDefaultFps || STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
             /* if default fps is 0 or RTSP, fps is parsed by streamer */
@@ -2031,48 +2016,119 @@ AX_BOOL CBoxBuilder::startStream(AX_S32 id, const std::string url) {
             tGrpAttr.nFps = streamConfig.nDefaultFps;
         }
 
+        if (STREAM_TYPE_E::FILE == stInfo.eStreamType) {
+            /* TODO: debug specified fps for VO module */
+            char name[32];
+            sprintf(name, "VDEC_GRP%d_DECODED_FPS", id);
+            const char *env = getenv(name);
+            if (env) {
+                tGrpAttr.nFps = atoi(env);
+            }
+        }
+
+        tGrpAttr.bPrivatePool = (2 == streamConfig.nUserPool) ? AX_TRUE : AX_FALSE;
+
+        if (STREAM_TYPE_E::RTSP == stInfo.eStreamType) {
+            /* RTSP: always preview + frame mode */
+            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PREVIEW;
+            tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
+            tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
+        } else {
+            /* FILE: playback + frame or stream mode according configuration */
+            tGrpAttr.enDecodeMode = AX_VDEC_DISPLAY_MODE_PLAYBACK;
+            if (0 == streamConfig.nInputMode) {
+                tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_FRAME;
+                tGrpAttr.nMaxStreamBufSize = tGrpAttr.nWidth * tGrpAttr.nHeight * 3 / 2;
+            } else {
+                tGrpAttr.enInputMode = AX_VDEC_INPUT_MODE_STREAM;
+                tGrpAttr.nMaxStreamBufSize = streamConfig.nMaxStreamBufSize;
+            }
+        }
+
+        for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
+            VDEC_CHN_ATTR_T &tChnAttr = tGrpAttr.stChnAttr[j];
+            switch (j) {
+                case VDEC_CHN0:
+                    /* pp0 disable, because scaler is not support */
+                    tChnAttr.bEnable = AX_FALSE;
+                    break;
+                case DISPVO_CHN:
+                    /* pp1 scaler max. 4096x2160 */
+                    tChnAttr.bEnable = AX_TRUE;
+                    tChnAttr.bLinked = AX_TRUE;
+                    tChnAttr.stAttr.u32PicWidth = m_disp->GetVideoLayout()[0].u32Width;
+                    tChnAttr.stAttr.u32PicHeight = m_disp->GetVideoLayout()[0].u32Height;
+                    tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                    if (0 == streamConfig.nLinkMode) {
+                        tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                    } else {
+                        tChnAttr.stAttr.u32OutputFifoDepth = 0;
+                    }
+                    tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                    tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                    tChnAttr.stAttr.stCompressInfo.enCompressMode = (AX_COMPRESS_MODE_E)(fbc.nMode);
+                    if (AX_COMPRESS_MODE_LOSSY == fbc.nMode) {
+                        tChnAttr.stAttr.stCompressInfo.u32CompressLevel = fbc.nLv;
+                    }
+                    break;
+                case DETECT_CHN:
+                    /* pp2 scaler max. 1920x1080 */
+                    tChnAttr.bEnable = (detCfg.bEnable ? AX_TRUE : AX_FALSE);
+                    if (tChnAttr.bEnable) {
+                        tChnAttr.bLinked = AX_FALSE; /* detect chn is not linked to vo */
+                        tChnAttr.stAttr.u32PicWidth = detCfg.nW;
+                        tChnAttr.stAttr.u32PicHeight = detCfg.nH;
+                        tChnAttr.stAttr.u32FrameStride = ALIGN_UP(tChnAttr.stAttr.u32PicWidth, VDEC_STRIDE_ALIGN);
+                        tChnAttr.stAttr.u32OutputFifoDepth = streamConfig.nChnDepth[j];
+                        tChnAttr.stAttr.enOutputMode = AX_VDEC_OUTPUT_SCALE;
+                        tChnAttr.stAttr.enImgFormat = AX_FORMAT_YUV420_SEMIPLANAR;
+                        tChnAttr.stAttr.stCompressInfo.enCompressMode = AX_COMPRESS_MODE_NONE;
+#ifdef __VDEC_PP_FRAME_CTRL__
+                        if (detCfg.nSkipRate > 1) {
+                            tChnAttr.stAttr.stOutputFrmRate.bFrmRateCtrl = AX_TRUE;
+                            tChnAttr.stAttr.stOutputFrmRate.f32DstFrmRate = stInfo.nFps * 1.0 / detCfg.nSkipRate;
+                        }
+#endif
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
         if (!m_mapVDecoder[id]->ResetGrpAttr(tGrpAttr)) {
             LOG_M_E(TAG, "set group [%d] attr failed", id);
             return AX_FALSE;
         }
+    }
 
-        auto tGrpAttr1 = m_mapVDecoder[id]->GetAttr();
-        for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
-            if (!tGrpAttr1.stChnAttr[j].bEnable) {
-                continue;
-            }
-
-            auto &stChn = tGrpAttr1.stChnAttr[j].stAttr;
-            AX_U32 nBlkSize = CVideoDecoder::GetBlkSize(stChn.u32PicWidth, stChn.u32PicHeight, tGrpAttr.enCodecType,
-                                                        &stChn.stCompressInfo, stChn.enImgFormat);
-
-            if (tGrpAttr.bPrivatePool) {
-                /* fixme: we should calculate blksize by SPS such as sps.frame_cropping_flags */
-                stChn.u32FrameBufSize = nBlkSize;
-                stChn.u32FrameBufCnt = streamConfig.nChnDepth[j];
-                m_mapVDecoder[id]->SetChnAttr(j, stChn);
-                continue;
-            }
-            if (0 == streamConfig.nUserPool) {
-                CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, streamConfig.nChnDepth[j]);
-                LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", id, j, nBlkSize, streamConfig.nChnDepth[j]);
-            } else {
-                if (!m_mapVDecoder[id]->AttachPool((AX_VDEC_CHN)j, m_pool[id])) {
-                    LOG_M_N(TAG, "AttachPool fail\n");
-                    return AX_FALSE;
-                }
-            }
+    auto tGrpAttr1 = m_mapVDecoder[id]->GetAttr();
+    for (AX_U32 j = 0; j < MAX_VDEC_CHN_NUM; ++j) {
+        if (!tGrpAttr1.stChnAttr[j].bEnable) {
+            continue;
         }
 
-        // 检查超时
-        if (std::chrono::steady_clock::now() - startTime >= timeout) {
-            LOG_MM_E(TAG, "fail get stream info");
-            return AX_FALSE;
-        }
+        auto &stChn = tGrpAttr1.stChnAttr[j].stAttr;
+        AX_U32 nBlkSize = CVideoDecoder::GetBlkSize(stChn.u32PicWidth, stChn.u32PicHeight, tGrpAttr1.enCodecType,
+                                                    &stChn.stCompressInfo, stChn.enImgFormat);
 
-        // 避免忙等，休眠50ms
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    } while (0);
+        if (tGrpAttr1.bPrivatePool) {
+            /* fixme: we should calculate blksize by SPS such as sps.frame_cropping_flags */
+            stChn.u32FrameBufSize = nBlkSize;
+            stChn.u32FrameBufCnt = streamConfig.nChnDepth[j];
+            m_mapVDecoder[id]->SetChnAttr(j, stChn);
+            continue;
+        }
+        if (0 == streamConfig.nUserPool) {
+            CAXPoolManager::GetInstance()->AddBlockToFloorPlan(nBlkSize, streamConfig.nChnDepth[j]);
+            LOG_M_N(TAG, "VDEC vdGrp %d vdChn %d blkSize %d blkCount %d", id, j, nBlkSize, streamConfig.nChnDepth[j]);
+        } else {
+            if (!m_mapVDecoder[id]->AttachPool((AX_VDEC_CHN)j, m_pool[id])) {
+                LOG_M_N(TAG, "AttachPool fail\n");
+                return AX_FALSE;
+            }
+        }
+    }
 
     m_mapStreamer[id] = std::move(streamHandler);
 
@@ -2081,8 +2137,6 @@ AX_BOOL CBoxBuilder::startStream(AX_S32 id, const std::string url) {
     t.join();
 
     LOG_M_C(TAG, "play stream %d: %s", id, stAttr.strPath.c_str());
-
-    LOG_M_C(TAG, "---- >>>>>>>>>>>>> start stream id: %d, url: %s ----", id, url.c_str());
 
     return AX_TRUE;
 }

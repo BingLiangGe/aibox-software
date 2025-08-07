@@ -487,7 +487,7 @@ AX_BOOL CVideoDecoder::RegisterObserver(AX_S32 vdChn, IObserver* pObs) {
         }
 
         m_lstObs[vdChn].push_back(pObs);
-        LOG_M_E(TAG, "%s: regist observer %p to vdGrp %d vdChn %d ok", __func__, pObs, m_vdGrp, vdChn);
+        LOG_M_C(TAG, "%s: regist observer %p to vdGrp %d vdChn %d ok", __func__, pObs, m_vdGrp, vdChn);
     }
 
     return AX_TRUE;
@@ -600,8 +600,6 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
         return AX_FALSE;
     }
 
-    VDEC_ATTR_T& stGrpInfo = m_stAttr;
-
     //stop recv stream fistly
     AX_VDEC_GRP_STATUS_T vdGrpStatus;
     memset(&vdGrpStatus, 0, sizeof(vdGrpStatus));
@@ -635,21 +633,15 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
         LOG_M_E(TAG, "AX_VDEC_DestroyGrp(vdGrp %d) fail, ret = 0x%x", m_vdGrp, ret);
     }
 
-    stGrpInfo.enCodecType = tGrpAttr.enCodecType;
-    stGrpInfo.enDecodeMode = tGrpAttr.enDecodeMode;
-    stGrpInfo.enInputMode = tGrpAttr.enInputMode;
-    stGrpInfo.nMaxStreamBufSize = tGrpAttr.nMaxStreamBufSize;
-
     //creat decode
     AX_VDEC_GRP_ATTR_T stGrpAttr;
     memset(&stGrpAttr, 0, sizeof(stGrpAttr));
-    stGrpAttr.enCodecType = stGrpInfo.enCodecType;
-    stGrpAttr.enInputMode = stGrpInfo.enInputMode;
-    stGrpAttr.u32MaxPicWidth = ALIGN_UP(stGrpInfo.nWidth, 16);   /* H264 MB 16x16 */
-    stGrpAttr.u32MaxPicHeight = ALIGN_UP(stGrpInfo.nHeight, 16); /* H264 MB 16x16 */
-    stGrpAttr.u32StreamBufSize = stGrpInfo.nMaxStreamBufSize;
-
-    stGrpAttr.bSdkAutoFramePool = stGrpInfo.bPrivatePool;
+    stGrpAttr.enCodecType = tGrpAttr.enCodecType;
+    stGrpAttr.enInputMode = tGrpAttr.enInputMode;
+    stGrpAttr.u32MaxPicWidth = ALIGN_UP(tGrpAttr.nWidth, 16);   /* H264 MB 16x16 */
+    stGrpAttr.u32MaxPicHeight = ALIGN_UP(tGrpAttr.nHeight, 16); /* H264 MB 16x16 */
+    stGrpAttr.u32StreamBufSize = tGrpAttr.nMaxStreamBufSize;
+    stGrpAttr.bSdkAutoFramePool = tGrpAttr.bPrivatePool;
 
     /* let SDK copy input stream buffer */
     stGrpAttr.bSkipSdkStreamPool = AX_FALSE;
@@ -672,15 +664,9 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
             In order to decrease VB num, config VDEC to decode order (no reorder)
             Make sure video stream has no B frames
         */
-        stGrpParam.stVdecVideoParam.enOutputOrder = AX_VDEC_OUTPUT_ORDER_DEC;
-        // stGrpParam.bFrameRateCtrl = stGrpInfo.stAttr.bFramerateCtrl;
-        // if (stGrpParam.bFrameRateCtrl && stGrpInfo.stAttr.nFps > 0) {
-        //     stGrpParam.f32FPS = stGrpInfo.stAttr.nFps;
-        // }
-
-#ifdef __VDEC_PP_FRAME_CTRL__
-        stGrpParam.f32SrcFrmRate = stGrpInfo.nFps;
-#endif
+        stGrpParam.stVdecVideoParam.enVdecMode = tGrpAttr.enIPBMode;
+        stGrpParam.stVdecVideoParam.enOutputOrder = (VIDEO_DEC_MODE_I == tGrpAttr.enIPBMode) ? AX_VDEC_OUTPUT_ORDER_DISP : AX_VDEC_OUTPUT_ORDER_DEC;
+        stGrpParam.f32SrcFrmRate = tGrpAttr.nFps;
         ret = AX_VDEC_SetGrpParam(m_vdGrp, &stGrpParam);
         if (0 != ret) {
             LOG_M_E(TAG, "AX_VDEC_SetGrpParam(vdGrp %d) fail, ret = 0x%x", m_vdGrp, ret);
@@ -694,15 +680,15 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
         }
 
         for (AX_VDEC_CHN vdChn = 0; vdChn < MAX_VDEC_CHN_NUM; ++vdChn) {
-            if (stGrpInfo.stChnAttr[vdChn].bEnable) {
-                const VDEC_CHN_ATTR_T& stChnAttr = stGrpInfo.stChnAttr[vdChn];
+            if (tGrpAttr.stChnAttr[vdChn].bEnable) {
+                const AX_VDEC_CHN_ATTR_T& stChnAttr = tGrpAttr.stChnAttr[vdChn].stAttr;
 
-                LOG_M_D(TAG, "enable vdGrp %d vdChn %d: %dx%d stride %d padding %d, fifo depth %d, mode %d, compress %d lv %d, fps = %f",
-                        m_vdGrp, vdChn, stChnAttr.stAttr.u32PicWidth, stChnAttr.stAttr.u32PicHeight, stChnAttr.stAttr.u32FrameStride, stChnAttr.stAttr.u32FramePadding,
-                        stChnAttr.stAttr.u32OutputFifoDepth, stChnAttr.stAttr.enOutputMode, stChnAttr.stAttr.stCompressInfo.enCompressMode,
-                        stChnAttr.stAttr.stCompressInfo.u32CompressLevel, stChnAttr.stAttr.stOutputFrmRate.f32DstFrmRate);
+                LOG_M_C(TAG, "enable vdGrp %d vdChn %d: %dx%d stride %d padding %d, fifo depth %d, mode %d, compress %d lv %d, fps = %f",
+                        m_vdGrp, vdChn, stChnAttr.u32PicWidth, stChnAttr.u32PicHeight, stChnAttr.u32FrameStride, stChnAttr.u32FramePadding,
+                        stChnAttr.u32OutputFifoDepth, stChnAttr.enOutputMode, stChnAttr.stCompressInfo.enCompressMode,
+                        stChnAttr.stCompressInfo.u32CompressLevel, stChnAttr.stOutputFrmRate.f32DstFrmRate);
 
-                ret = AX_VDEC_SetChnAttr(m_vdGrp, vdChn, &stChnAttr.stAttr);
+                ret = AX_VDEC_SetChnAttr(m_vdGrp, vdChn, &stChnAttr);
                 if (0 != ret) {
                     LOG_M_E(TAG, "AX_VDEC_SetChnAttr(vdGrp %d, vdChn %d) fail, ret = 0x%x", m_vdGrp, vdChn, ret);
                     throw 1;
@@ -727,21 +713,14 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
         return AX_FALSE;
     }
 
-    for (AX_VDEC_CHN i = 0; i < MAX_VDEC_CHN_NUM; ++i) {
-        if (stGrpInfo.stChnAttr[i].bEnable) {
-            if (0 == stGrpInfo.stChnAttr[i].stAttr.u32OutputFifoDepth) {
-                stGrpInfo.stChnAttr[i].bLinked = AX_TRUE;
-                break;
-            }
-        }
-    }
+    m_stAttr = tGrpAttr;
 
     AX_VDEC_RECV_PIC_PARAM_T stRecvParam;
     memset(&stRecvParam, 0, sizeof(stRecvParam));
     stRecvParam.s32RecvPicNum = -1;
     ret = AX_VDEC_StartRecvStream(m_vdGrp, &stRecvParam);
     if (0 != ret) {
-        LOG_M_E(TAG, "%s: AX_VDEC_StartRecvStream(vdGrp %d) fail, ret = 0x%x", __func__, m_vdGrp, ret);
+        LOG_M_E(TAG, "AX_VDEC_StartRecvStream(vdGrp %d) fail, ret = 0x%x", m_vdGrp);
         return AX_FALSE;
     }
 
@@ -753,6 +732,9 @@ AX_BOOL CVideoDecoder::ResetGrpAttr(const VDEC_ATTR_T &tGrpAttr) {
             }
         }
     }
+
+    m_nLastSendCode = 0;
+    m_bStarted = AX_TRUE;
     
     return AX_TRUE;
 }
