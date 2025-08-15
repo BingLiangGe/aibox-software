@@ -108,7 +108,7 @@ AX_VOID CFileStreamer::DemuxThread(AX_VOID* pArg) {
     }
 
     UpdateStatus(AX_FALSE);
-    LOG_M_C(DEMUX, "stop stream %d ---", nCookie);
+    LOG_M_D(DEMUX, "stop stream %d ---", nCookie);
 }
 
 AX_BOOL CFileStreamer::Init(const STREAMER_ATTR_T& stAttr) {
@@ -278,7 +278,7 @@ AX_BOOL CFileStreamer::DeInit(AX_VOID) {
 }
 
 AX_BOOL CFileStreamer::Start(AX_VOID) {
-    LOG_M_C(DEMUX, "%s: stream %d +++", __func__, m_stInfo.nCookie);
+    LOG_M_D(DEMUX, "%s: stream %d +++", __func__, m_stInfo.nCookie);
 
     AX_CHAR szName[32];
     sprintf(szName, "AppDemux%d", m_stInfo.nCookie);
@@ -288,12 +288,12 @@ AX_BOOL CFileStreamer::Start(AX_VOID) {
     }
 
     UpdateStatus(AX_TRUE);
-    LOG_M_C(DEMUX, "%s: stream %d ---", __func__, m_stInfo.nCookie);
+    LOG_M_D(DEMUX, "%s: stream %d ---", __func__, m_stInfo.nCookie);
     return AX_TRUE;
 }
 
 AX_BOOL CFileStreamer::Stop(AX_VOID) {
-    LOG_M_C(DEMUX, "stop stream %d +++", m_stInfo.nCookie);
+    LOG_M_D(DEMUX, "stop stream %d +++", m_stInfo.nCookie);
 
     m_DemuxThread.Stop();
     m_DemuxThread.Join();

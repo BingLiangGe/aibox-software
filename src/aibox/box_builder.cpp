@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include <ctime>
 #include <algorithm>
+#include <ifaddrs.h>
 #include "SysUtils.hpp"
 #include "AXPoolManager.hpp"
 #include "ElapsedTimer.hpp"
@@ -33,6 +34,7 @@
 #include "vo_observer.hpp"
 #include "make_unique.hpp"
 #include "task_manager.hpp"
+#include "CommonUtils.hpp"
 #include "json.h"
 
 #define TAG "AIBOX"
@@ -1289,8 +1291,8 @@ AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const ui
 
     if (msg_type == "POST_PASSWORD") {
         std::string account = root.get("account", "").asString();
-        std::string old_password = root.get("old_password", "").asString();
-        std::string new_password = root.get("new_password", "").asString();
+        std::string old_password = root.get("oldPassword", "").asString();
+        std::string new_password = root.get("newPassword", "").asString();
         if (account.empty() || old_password.empty() || new_password.empty()) {
             SdkSendMessage(type, "account or password is empty.", 400, "{}", online);
             return;
@@ -1404,8 +1406,34 @@ AX_VOID CBoxBuilder::OnSignalMessage(const char* type, const char* msg, const ui
     } else if (msg_type == "UPDATE_FACE_FOLDER") {
         onUpdateFaceFolder(msg_type);
     } else if (msg_type == "REMOVE_FACE_FOLDER") {
-    } else {
-        SdkSendMessage(msg_type.c_str(), "unknown message type", 400, "{}", false);
+    } else if (msg_type == "GET_NETWORK_CONFIG") {
+        onGetNetworkConfig(msg_type);
+    } else if (msg_type == "SET_NETWORK_CONFIG") {
+        std::string name = root.get("name", "").asString();
+        std::string address = root.get("address", "").asString();
+        std::string netmask = root.get("mask", "").asString();
+        std::istringstream iss(netmask);
+        std::string octet;
+        int cidr = 0;
+        while (std::getline(iss, octet, '.')) {
+            int num = std::stoi(octet);
+            std::bitset<8> bits(num);
+            
+            // 统计连续1的个数
+            for (int i = 7; i >= 0; --i) {
+                if (bits[i] == 1) {
+                    cidr++;
+                } else {
+                    // 遇到0就停止计数
+                    break;
+                }
+            }
+        }
+        std::string gateway = root.get("gateway", "").asString();
+        std::string dns = root.get("dns", "").asString();
+        std::vector<std::string> dns_servers;
+        dns_servers.push_back(dns);
+        onSetNetworkConfig(msg_type, name, address, std::to_string(cidr), gateway, dns_servers);
     }
 }
 
@@ -1919,7 +1947,6 @@ AX_VOID CBoxBuilder::onDeviceStart(const std::string& type, const std::string& i
 
     for (AX_S32 i = 0; i < MAX_DECODE_STREAM_COUNT; ++i) {
         auto& item = m_mapTask[i];
-        printf("id: %s, task_id: %s, rtsp_url: %s\n", id.c_str(), item.task_id.c_str(), item.rtsp_url.c_str());
         if (item.task_id == id && item.task_status == 0) {
             item.task_status = 1;
             startStream(i, item.rtsp_url);
@@ -1982,6 +2009,41 @@ AX_VOID CBoxBuilder::onRemoveFace(const std::string& type) {
 
 AX_VOID CBoxBuilder::onGetFaceList(const std::string& type) {
 
+}
+
+AX_VOID CBoxBuilder::onGetNetworkConfig(const std::string& type) {
+    auto configs = CCommonUtils::GetNetworkInfo();
+
+    Json::Value arr(Json::arrayValue);
+    for (const auto& config : configs) {
+        Json::Value item;
+        item["name"] = config.name;
+        item["dhcp"] = config.isDHCP;
+        item["address"] = config.ip;
+        item["mask"] = config.netmask;
+        item["gateway"] = config.gateway;
+        item["dns"] = "";
+        item["mac"] = CCommonUtils::GetMacAddress(config.name);
+        arr.append(item);
+    }
+
+    Json::Value root;
+    root["list"] = arr;
+
+    Json::FastWriter fastWriter;
+    std::string msg = fastWriter.write(root);
+    printf("Network Config: %s\n", msg.c_str());
+
+    SdkSendMessage(type.c_str(), "success", 200, msg.c_str(), false);
+}
+
+AX_VOID CBoxBuilder::onSetNetworkConfig(const std::string& type, const std::string& interface, const std::string& ip, const std::string& netmask, const std::string& gateway, const std::vector<std::string>& dns_servers) {
+    if (!CCommonUtils::SetStaticIP(interface, ip, netmask, gateway, dns_servers)) {
+        SdkSendMessage(type.c_str(), "failed to set network config.", 400, "{}", false);
+        return;
+    }
+
+    SdkSendMessage(type.c_str(), "success", 200, "{}", false);
 }
 
 AX_BOOL CBoxBuilder::startStream(AX_S32 id, const std::string url) {

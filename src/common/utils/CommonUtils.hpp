@@ -17,59 +17,65 @@
 #include <unistd.h>
 #include <random>
 #include <chrono>
+#include <sstream>
+#include <iomanip>
+#include <string>
+#include <cstring>
+#include <fcntl.h>
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <cstdlib>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <netinet/in.h>
+#include <linux/netlink.h>
+#include <regex>
 #include "ax_base_type.h"
 
 #define UTILS "Utils"
 
+struct NetworkConfig {
+    std::string name;
+    bool isDHCP;
+    std::string ip;
+    std::string netmask;
+    std::string gateway;
+    std::vector<std::string> dns;
+};
+
 class CCommonUtils {
 public:
-    CCommonUtils(AX_VOID) = default;
-    ~CCommonUtils(AX_VOID) = default;
+    CCommonUtils() = default;
+    ~CCommonUtils() = default;
 
-    static AX_BOOL GetIP(AX_CHAR* pOutIPAddress) {
-        std::string strDevPrefix = "eth";
-        for (char c = '0'; c <= '9'; ++c) {
-            std::string strDevice = strDevPrefix + c;
-            int fd;
-            struct ifreq ifr;
-            fd = socket(AF_INET, SOCK_DGRAM, 0);
-            strcpy(ifr.ifr_name, strDevice.c_str());
-            if (ioctl(fd, SIOCGIFADDR, &ifr) < 0) {
-                ::close(fd);
-                continue;
-            }
+    // 网络相关公共接口
+    static AX_BOOL GetIP(AX_CHAR* pOutIPAddress);
+    static std::string GetMacAddress(const std::string& interface);
+    static bool SetStaticIP(const std::string& interface, 
+                          const std::string& ip, 
+                          const std::string& netmask,
+                          const std::string& gateway,
+                          const std::vector<std::string>& dns_servers);
+    static bool EnableDHCP(const std::string& interface);
+    static std::vector<NetworkConfig> GetNetworkInfo();
 
-            char* pIP = inet_ntoa(((struct sockaddr_in*)&(ifr.ifr_addr))->sin_addr);
-            if (pIP) {
-                strcpy((char*)pOutIPAddress, pIP);
-                ::close(fd);
-                return AX_TRUE;
-            }
-        }
+    // 文件路径相关
+    static std::string GetPathFromFileName(const std::string& strFileName);
 
-        return AX_FALSE;
-    }
+private:
+    // 网络配置私有方法
+    static std::vector<std::string> executeCommand(const std::string& cmd);
+    static std::string extractCIDR(const std::string& ipWithCIDR);
+    static std::string cidrToNetmask(const std::string& cidr);
+    static std::string macAddressToString(const char* mac);
+    static bool writeToFile(const std::string& content);
+    static bool applyNetplan();
+    static bool isYamlFile(const std::string& filename);
+    static std::vector<std::string> listDirectory(const std::string& path);
 
-    static std::string GetPathFromFileName(const std::string strFileName)
-    {
-        if (strFileName.empty()) {
-            LOG_MM_E(UTILS, "strFileName is empty");
-            return "";
-        }
-
-        size_t pos = strFileName.find_last_of("/");
-        std::string strPath = strFileName.substr(0, pos + 1);
-
-        LOG_MM_D(UTILS, "get file path: %s", strPath.c_str());
-
-        return strPath;
-    }
-
-    static AX_U32 getRandomInt(AX_U32 nMin, AX_U32 nMax) {
-        unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-        std::default_random_engine generator(seed);
-        std::uniform_int_distribution<int> distribution(nMin, nMax);
-
-        return distribution(generator);
-    }
+    // 常量
+    static constexpr const char* NETPLAN_FILE = "/etc/netplan/01-network-manager-all.yaml";
+    static constexpr const char* NETPLAN_DIR = "/etc/netplan/";
 };

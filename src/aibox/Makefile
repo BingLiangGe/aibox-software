@@ -28,6 +28,7 @@ SRCCPPS             := $(wildcard $(SRC_PATH)/*.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/encoder/*.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/mp4enc/Mpeg4Encoder.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/pool/AXPoolManager.cpp) \
+                       $(wildcard $(HOME_PATH)/src/common/utils/CommonUtils.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/utils/ElapsedTimer.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/utils/FramerateCtrlHelper.cpp) \
                        $(wildcard $(HOME_PATH)/src/common/utils/PrintHelper.cpp) \

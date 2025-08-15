@@ -116,6 +116,9 @@ private:
     AX_VOID onRemoveFace(const std::string& type);
     AX_VOID onGetFaceList(const std::string& type);
 
+    AX_VOID onGetNetworkConfig(const std::string& type);
+    AX_VOID onSetNetworkConfig(const std::string& type, const std::string& interface, const std::string& ip, const std::string& netmask, const std::string& gateway, const std::vector<std::string>& dns_servers);
+
     AX_BOOL startStream(AX_S32 id, const std::string url);
     AX_BOOL stopStream(AX_S32 id);
 
