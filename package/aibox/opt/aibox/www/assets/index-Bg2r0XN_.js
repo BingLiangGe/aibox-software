@@ -1,0 +1,1 @@
+import{_ as s,o as e,a0 as o,w as c,a9 as r,aa as l,ab as _}from"./index-Y2FCyyv1.js";const i={};function u(f,p){const a=_("RouterView");return e(),o(a,null,{default:c(({Component:t,route:n})=>[(e(),o(r,{include:["TaskList"]},[(e(),o(l(t),{key:n.fullPath}))],1024))]),_:1})}const d=s(i,[["render",u]]);export{d as default};

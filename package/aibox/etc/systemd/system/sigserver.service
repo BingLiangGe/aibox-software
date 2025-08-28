@@ -1,0 +1,16 @@
+[Unit]
+Description=AI-BOX SIGERVER
+After=rc-local.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aibox
+ExecStart=/opt/aibox/sigserver
+ExecStop=/bin/kill -s TERM $MAINPID
+TimeoutStartSec=0
+RestartSec=5
+Restart=always
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

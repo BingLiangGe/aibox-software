@@ -1,0 +1,13 @@
+local:
+  path: uploads
+  face-path: faces
+zap:
+  level: info
+  format: console
+  prefix: '[sigerver]'
+  director: log
+  link-name: latest_log
+  showLine: true
+  encode-level: LowercaseColorLevelEncoder
+  stacktrace-key: stacktrace
+  log-in-console: true
