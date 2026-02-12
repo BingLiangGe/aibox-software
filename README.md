@@ -1,26 +1,26 @@
 # ai-box-ax650
 
 #### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+ai-box-ax650是基于AX650芯片打造的AI盒子相关项目，提供通过网页远程访问界面功能。
 
 #### 软件架构
 软件架构说明
 
-export PATH="/home/qihooz/workspase/arm-toolchain/bin:$PATH"
+export PATH="/usr/local/ARM-toolchain/aarch64-none-linux-gnu-10.3/bin:$PATH"
 
 #### 安装教程
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1.  安装基础依赖：sudo apt install make gcc g++
+2.  配置ARM工具链：更改build.sh中的export PATH="/usr/local/ARM-toolchain/aarch64-none-linux-gnu-10.3/bin:$PATH"为主机的ARM工具链路径
+3.  编译项目：./build.sh
 
 #### 使用说明
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1.  package包：将~/aibox-software/package/aibox/opt/aibox文件通过工具写入设备
+2.  部署服务器： ./sigserver 
+2.ipv6和ipv4的兼容性  
+3.  运行aibox:  ./run.sh
+4.  网页访问：http://192.168.0.243:8090（更换为板子的ip地址，端口为8090）
 
 #### 参与贡献
 
@@ -28,6 +28,7 @@ export PATH="/home/qihooz/workspase/arm-toolchain/bin:$PATH"
 2.  新建 Feat_xxx 分支
 3.  提交代码
 4.  新建 Pull Request
+
 
 
 #### 特技
